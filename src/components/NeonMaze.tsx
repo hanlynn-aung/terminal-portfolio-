@@ -1,203 +1,248 @@
 import React from 'react';
 
-type Point = { x: number; z: number };
+// Keep Three.js runtime bundled while this older app uses TypeScript 4.6,
+// which cannot parse the newest Three.js declaration syntax.
+const THREE: any = require('three');
 
-const MAP = [
-  '#########',
-  '#S..#...#',
-  '#.#.#.#.#',
-  '#.#...#.#',
-  '#.#####.#',
-  '#.......#',
-  '###.###.#',
-  '#......E#',
-  '#########',
-];
-
-const DIRECTIONS: Record<string, Point> = {
-  ArrowUp: { x: 0, z: -1 }, w: { x: 0, z: -1 }, W: { x: 0, z: -1 },
-  ArrowDown: { x: 0, z: 1 }, s: { x: 0, z: 1 }, S: { x: 0, z: 1 },
-  ArrowLeft: { x: -1, z: 0 }, a: { x: -1, z: 0 }, A: { x: -1, z: 0 },
-  ArrowRight: { x: 1, z: 0 }, d: { x: 1, z: 0 }, D: { x: 1, z: 0 },
+type Stop = {
+  id: string;
+  title: string;
+  type: 'ROLE' | 'PROJECT';
+  company: string;
+  date: string;
+  summary: string;
+  skills: string;
+  position: [number, number, number];
 };
 
-const start = (): Point => ({ x: 1, z: 1 });
+const STOPS: Stop[] = [
+  { id: 'startin', title: 'Java Developer · Intern & OJT', type: 'ROLE', company: 'Startin Point / Global Wave', date: 'Jul 2022 — Dec 2023', summary: 'Started building web applications with Spring Framework and Thymeleaf, then completed on-the-job training in Spring Boot.', skills: 'Spring · Spring Boot · Thymeleaf', position: [-7, 0, 0] },
+  { id: 'loyalty', title: 'Loyalty & Rewards', type: 'PROJECT', company: 'Capital Diamond Star Group', date: '2023 — 2025', summary: 'Built and integrated rewards APIs across G&G, Capital, and Panamax. Partnered with QA, product, and finance to resolve data discrepancies.', skills: 'Java · REST APIs · Integrations', position: [-4.8, 0, -1.2] },
+  { id: 'egov', title: 'Edible Oil E-Governance', type: 'PROJECT', company: 'Capital Diamond Star Group', date: '2023 — 2025', summary: 'Designed quota tracking, standardized data across platforms, and integrated Taw Win Akariz, CTZ Pay, and Panamax.', skills: 'Java · Data consistency · APIs', position: [-2.6, 0, 1.1] },
+  { id: 'merchant', title: 'Merchant Portal', type: 'PROJECT', company: 'Capital Diamond Star Group', date: '2023 — 2025', summary: 'Developed backend services for a merchant-facing portal using Java, Spring Boot, and Redis. Mentored interns and trainees.', skills: 'Spring Boot · Redis · Backend', position: [-.4, 0, -1.1] },
+  { id: 'capital', title: 'Junior Java Engineer', type: 'ROLE', company: 'Capital Diamond Star Group', date: 'Dec 2023 — Sep 2025', summary: 'Delivered loyalty and rewards APIs, a quota-tracking platform, and merchant systems while working with cross-functional teams.', skills: 'Java · Spring Boot · Redis · SQL/NoSQL', position: [1.8, 0, 1.1] },
+  { id: 'agency', title: 'Agency Banking', type: 'PROJECT', company: 'KBZ Bank', date: '2025 — Present', summary: 'Integrated core banking services with a focus on reliable transaction handling. Addressed concurrency challenges and throughput bottlenecks.', skills: 'Java · Integrations · Concurrency', position: [4, 0, -1.1] },
+  { id: 'disputes', title: 'Dispute & Chargeback', type: 'PROJECT', company: 'KBZ Bank', date: '2025 — Present', summary: 'Delivered centralized case management with document workflows, case escalation, notifications, reporting, and enterprise integrations.', skills: 'Java · Workflow automation · APIs', position: [6.1, 0, 1.1] },
+  { id: 'kbz', title: 'Java Backend Engineer', type: 'ROLE', company: 'KBZ Bank', date: 'Sep 2025 — Present', summary: 'Building banking services with an emphasis on reliability, transaction integrity, performance, and maintainable backend systems.', skills: 'Java · Spring Boot · REST · Redis', position: [8.3, 0, 0] },
+];
 
 export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
-  const [player, setPlayer] = React.useState<Point>(start);
-  const [moves, setMoves] = React.useState(0);
-  const [won, setWon] = React.useState(false);
-  const wonRef = React.useRef(false);
-  const playerRef = React.useRef<Point>(start());
-  const [message, setMessage] = React.useState('Find the glowing exit.');
+  const mountRef = React.useRef<HTMLDivElement>(null);
+  const [selectedId, setSelectedId] = React.useState(STOPS[0].id);
+  const selected = STOPS.find((stop) => stop.id === selectedId) || STOPS[0];
+  const selectedRef = React.useRef(selectedId);
+  const [graphicsError, setGraphicsError] = React.useState('');
 
-  const move = React.useCallback((direction: Point) => {
-    if (wonRef.current) return;
-    const current = playerRef.current;
-    const next = { x: current.x + direction.x, z: current.z + direction.z };
-    if (MAP[next.z]?.[next.x] === '#') {
-      setMessage('Wall detected. Find another route.');
-      return;
-    }
-    playerRef.current = next;
-    setPlayer(next);
-    setMoves((count) => count + 1);
-    if (MAP[next.z]?.[next.x] === 'E') {
-      wonRef.current = true;
-      setWon(true);
-      setMessage('Exit reached. Nice work!');
-    } else {
-      setMessage('Find the glowing exit.');
-    }
+  const selectNext = React.useCallback((offset: number) => {
+    const index = STOPS.findIndex((stop) => stop.id === selectedRef.current);
+    const next = STOPS[(index + offset + STOPS.length) % STOPS.length];
+    selectedRef.current = next.id;
+    setSelectedId(next.id);
   }, []);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onExit();
-      const direction = DIRECTIONS[event.key];
-      if (direction) {
-        event.preventDefault();
-        move(direction);
-      }
+      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') selectNext(1);
+      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') selectNext(-1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [move, onExit]);
+  }, [onExit, selectNext]);
 
   React.useEffect(() => {
-    const canvas = canvasRef.current;
-    const gl = canvas?.getContext('webgl', { antialias: true, alpha: false });
-    if (!canvas || !gl) {
-      setMessage('WebGL is unavailable in this browser.');
+    const mount = mountRef.current;
+    if (!mount) return;
+    let renderer: any;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+    } catch {
+      setGraphicsError('3D graphics are unavailable in this browser. Try enabling hardware acceleration.');
       return;
     }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.setSize(mount.clientWidth, mount.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    mount.replaceChildren(renderer.domElement);
 
-    const vertex = `attribute vec3 position; uniform mat4 projection; uniform mat4 view; uniform mat4 model; void main(){gl_Position=projection*view*model*vec4(position,1.0);}`;
-    const fragment = `precision mediump float; uniform vec3 color; void main(){gl_FragColor=vec4(color,1.0);}`;
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || 'Shader compilation failed');
-      return shader;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#080b16');
+    scene.fog = new THREE.Fog('#080b16', 18, 39);
+    const camera = new THREE.PerspectiveCamera(44, mount.clientWidth / mount.clientHeight, .1, 100);
+    const target = new THREE.Vector3(.5, 0, 0);
+    let angle = .18;
+    let zoom = 1;
+    const updateCamera = () => {
+      camera.position.set(target.x + Math.sin(angle) * 13 * zoom, 8.4 * zoom, target.z + Math.cos(angle) * 16 * zoom);
+      camera.lookAt(target);
     };
-    const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('WebGL program failed to link');
-    gl.useProgram(program);
+    updateCamera();
+    scene.add(new THREE.HemisphereLight('#c8d6ff', '#101426', 2));
+    const key = new THREE.DirectionalLight('#c2b9ff', 3.1);
+    key.position.set(-5, 10, 6);
+    scene.add(key);
+    const ambientMint = new THREE.PointLight('#42ffd2', 10, 22);
+    ambientMint.position.set(8, 3, 0);
+    scene.add(ambientMint);
 
-    const vertices = new Float32Array([
-      -.5,-.5,-.5, .5,-.5,-.5, .5,.5,-.5, -.5,.5,-.5,
-      -.5,-.5,.5, .5,-.5,.5, .5,.5,.5, -.5,.5,.5,
-    ]);
-    const indices = new Uint16Array([
-      0,1,2,0,2,3, 4,6,5,4,7,6, 0,4,5,0,5,1,
-      3,2,6,3,6,7, 1,5,6,1,6,2, 0,3,7,0,7,4,
-    ]);
-    const buffer = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-    const indexBuffer = gl.createBuffer()!;
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-    const position = gl.getAttribLocation(program, 'position');
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0);
-    const projectionLocation = gl.getUniformLocation(program, 'projection');
-    const viewLocation = gl.getUniformLocation(program, 'view');
-    const modelLocation = gl.getUniformLocation(program, 'model');
-    const colorLocation = gl.getUniformLocation(program, 'color');
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), new THREE.MeshStandardMaterial({ color: '#0d1222', roughness: .75, metalness: .2 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(.5, -.28, 0);
+    scene.add(floor);
+    const grid = new THREE.GridHelper(42, 42, '#475583', '#26314e');
+    grid.position.set(.5, -.25, 0);
+    const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
+    gridMats.forEach((material: any) => { material.transparent = true; material.opacity = .23; });
+    scene.add(grid);
 
-    const identity = (): number[] => [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
-    const multiply = (a: number[], b: number[]) => {
-      const out = new Array(16).fill(0);
-      for (let column = 0; column < 4; column++) for (let row = 0; row < 4; row++)
-        for (let k = 0; k < 4; k++) out[column * 4 + row] += a[k * 4 + row] * b[column * 4 + k];
-      return out;
-    };
-    const perspective = (fov: number, aspect: number, near: number, far: number) => {
-      const f = 1 / Math.tan(fov / 2), range = 1 / (near - far);
-      return [f / aspect,0,0,0, 0,f,0,0, 0,0,(far + near) * range,-1, 0,0,2 * far * near * range,0];
-    };
-    const lookAt = (eye: number[], target: number[]) => {
-      const normalize = (v: number[]) => { const length = Math.hypot(...v) || 1; return v.map((x) => x / length); };
-      const cross = (a: number[], b: number[]) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
-      const subtract = (a: number[], b: number[]) => a.map((x, i) => x - b[i]);
-      const z = normalize(subtract(eye, target)), x = normalize(cross([0,1,0], z)), y = cross(z, x);
-      return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -(x[0]*eye[0]+x[1]*eye[1]+x[2]*eye[2]), -(y[0]*eye[0]+y[1]*eye[1]+y[2]*eye[2]), -(z[0]*eye[0]+z[1]*eye[1]+z[2]*eye[2]),1];
-    };
+    // Glowing route that connects each chapter of the career.
+    const routePoints = STOPS.map((stop) => new THREE.Vector3(...stop.position).add(new THREE.Vector3(0, -.12, 0)));
+    const route = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(routePoints), 160, .055, 8, false), new THREE.MeshStandardMaterial({ color: '#7a67ff', emissive: '#4934ff', emissiveIntensity: 1.35, metalness: .25, roughness: .3 }));
+    scene.add(route);
 
+    const markerGeometry = new THREE.OctahedronGeometry(.43, 1);
+    const roleMaterial = new THREE.MeshStandardMaterial({ color: '#c5a8ff', emissive: '#754aff', emissiveIntensity: 1.7, metalness: .38, roughness: .22 });
+    const projectMaterial = new THREE.MeshStandardMaterial({ color: '#74ffe0', emissive: '#14d5b4', emissiveIntensity: 1.65, metalness: .32, roughness: .22 });
+    const hitTargets: any[] = [];
+    const markerById: Record<string, any> = {};
+    STOPS.forEach((stop, index) => {
+      const marker = new THREE.Mesh(markerGeometry, stop.type === 'ROLE' ? roleMaterial : projectMaterial);
+      marker.position.set(stop.position[0], .48, stop.position[2]);
+      marker.userData.stopId = stop.id;
+      markerById[stop.id] = marker;
+      hitTargets.push(marker);
+      scene.add(marker);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .48, 8), new THREE.MeshStandardMaterial({ color: stop.type === 'ROLE' ? '#9a78ff' : '#4ae8d0', emissive: '#282352', emissiveIntensity: .7 }));
+      stem.position.set(stop.position[0], .04, stop.position[2]);
+      scene.add(stem);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(.64, .72, .12, 32), new THREE.MeshStandardMaterial({ color: '#171c30', emissive: stop.type === 'ROLE' ? '#291952' : '#102c31', emissiveIntensity: .7, metalness: .48, roughness: .32 }));
+      pad.position.set(stop.position[0], -.19, stop.position[2]);
+      scene.add(pad);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(.64, .025, 8, 40), new THREE.MeshBasicMaterial({ color: stop.type === 'ROLE' ? '#9b7aff' : '#55f3d4' }));
+      halo.rotation.x = Math.PI / 2;
+      halo.position.set(stop.position[0], -.11, stop.position[2]);
+      scene.add(halo);
+      const title = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeLabel(stop.type === 'ROLE' ? `✦  ${stop.title}` : stop.title), transparent: true, depthWrite: false }));
+      title.position.set(stop.position[0], 1.37, stop.position[2]);
+      title.scale.set(stop.type === 'ROLE' ? 3.45 : 2.7, .48, 1);
+      scene.add(title);
+      if (index % 2 === 0) {
+        const star = new THREE.Mesh(new THREE.IcosahedronGeometry(.045, 0), new THREE.MeshBasicMaterial({ color: '#d9d0ff' }));
+        star.position.set(stop.position[0] - .75, .8 + (index % 3) * .25, stop.position[2] + .48);
+        scene.add(star);
+      }
+    });
+
+    // Create legible, self-contained labels without loading remote fonts or images.
+    function makeLabel(text: string) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024; canvas.height = 144;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = 'rgba(7, 10, 22, .86)';
+      context.beginPath();
+      context.roundRect(8, 8, 1008, 128, 28);
+      context.fill();
+      context.strokeStyle = 'rgba(155, 132, 255, .48)';
+      context.lineWidth = 4;
+      context.stroke();
+      context.fillStyle = '#eff2ff';
+      context.font = '600 48px system-ui, sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(text, 512, 72, 960);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let dragX: number | null = null;
+    const onPointerDown = (event: PointerEvent) => { dragX = event.clientX; renderer.domElement.setPointerCapture(event.pointerId); };
+    const onPointerMove = (event: PointerEvent) => {
+      if (dragX === null || event.buttons !== 1) return;
+      angle += (event.clientX - dragX) * .006;
+      dragX = event.clientX;
+      updateCamera();
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (dragX !== null && Math.abs(event.clientX - dragX) < 4) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const targetHit = raycaster.intersectObjects(hitTargets)[0]?.object;
+        if (targetHit?.userData.stopId) setSelectedId(targetHit.userData.stopId);
+      }
+      dragX = null;
+    };
+    const onWheel = (event: WheelEvent) => { zoom = THREE.MathUtils.clamp(zoom + event.deltaY * .0008, .72, 1.38); updateCamera(); };
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
+    renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
+
+    const clock = new THREE.Clock();
     let frame = 0;
-    let width = 0;
-    let height = 0;
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.7);
-      const nextWidth = Math.max(1, Math.floor(canvas.clientWidth * ratio));
-      const nextHeight = Math.max(1, Math.floor(canvas.clientHeight * ratio));
-      if (width !== nextWidth || height !== nextHeight) {
-        width = canvas.width = nextWidth;
-        height = canvas.height = nextHeight;
-        gl.viewport(0, 0, width, height);
-      }
+    const render = () => {
+      const time = clock.getElapsedTime();
+      STOPS.forEach((stop, index) => {
+        const marker = markerById[stop.id];
+        const isSelected = stop.id === selectedRef.current;
+        marker.position.y = (isSelected ? .72 : .48) + Math.sin(time * 2.1 + index) * (isSelected ? .09 : .045);
+        marker.rotation.y = time * (isSelected ? .82 : .42);
+        marker.scale.setScalar(isSelected ? 1.28 : 1);
+      });
+      renderer.render(scene, camera);
+      frame = window.requestAnimationFrame(render);
     };
-    const draw = (time: number) => {
-      resize();
-      gl.enable(gl.DEPTH_TEST);
-      gl.clearColor(0.025, 0.035, 0.08, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(projectionLocation, false, new Float32Array(perspective(Math.PI / 3.3, width / height, .1, 100)));
-      gl.uniformMatrix4fv(viewLocation, false, new Float32Array(lookAt([9, 11, 13], [4.5, 0, 4.5])));
-      const drawCube = (x: number, y: number, z: number, sx: number, sy: number, sz: number, color: number[]) => {
-        const model = identity();
-        model[0] = sx; model[5] = sy; model[10] = sz; model[12] = x; model[13] = y; model[14] = z;
-        gl.uniformMatrix4fv(modelLocation, false, new Float32Array(model));
-        gl.uniform3fv(colorLocation, new Float32Array(color));
-        gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0);
-      };
-      for (let z = 0; z < MAP.length; z++) for (let x = 0; x < MAP[z].length; x++) {
-        drawCube(x, -.58, z, .96, .12, .96, [0.08, 0.1, 0.2]);
-        const tile = MAP[z][x];
-        if (tile === '#') drawCube(x, .05, z, .94, 1.15, .94, [.08, .25, .32]);
-        else if (tile === 'E') drawCube(x, -.03 + Math.sin(time / 380) * .1, z, .54, .54, .54, [.18, .95, .68]);
-      }
-      drawCube(player.x, -.03, player.z, .44, .44, .44, [.55, .46, 1]);
-      frame = window.requestAnimationFrame(draw);
-    };
-    frame = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(frame);
-  }, [player]);
+    render();
+    const resizeObserver = new ResizeObserver(() => {
+      if (!mount.clientWidth || !mount.clientHeight) return;
+      camera.aspect = mount.clientWidth / mount.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+    });
+    resizeObserver.observe(mount);
 
-  const reset = () => {
-    const initial = start();
-    playerRef.current = initial;
-    setPlayer(initial);
-    setMoves(0);
-    setWon(false);
-    wonRef.current = false;
-    setMessage('Find the glowing exit.');
-  };
+    return () => {
+      window.cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      renderer.domElement.removeEventListener('wheel', onWheel);
+      renderer.dispose();
+      mount.replaceChildren();
+      scene.traverse((object: any) => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) {
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material: any) => { material.map?.dispose(); material.dispose(); });
+        }
+      });
+    };
+  }, []);
+
+  React.useEffect(() => { selectedRef.current = selectedId; }, [selectedId]);
 
   return (
-    <section className="maze-game" aria-label="Neon maze 3D game">
+    <section className="maze-game career-world" aria-label="3D career journey explorer">
       <header className="maze-header">
-        <div><p className="maze-eyebrow">SIDE QUEST / 001</p><h2>Neon Maze</h2><p className="maze-description">Navigate the 3D grid. Reach the mint exit.</p></div>
-        <button className="maze-exit" onClick={onExit} type="button">Exit game <span>ESC</span></button>
+        <div><p className="maze-eyebrow">CAREER WORLD / INTERACTIVE TIMELINE</p><h2>Explore my journey</h2><p className="maze-description">Click a glowing milestone to explore roles and projects.</p></div>
+        <button className="maze-exit" onClick={onExit} type="button">Exit world <span>ESC</span></button>
       </header>
-      <div className="maze-stage"><canvas ref={canvasRef} aria-label="Three dimensional maze. Use arrow keys or WASD to move." /></div>
-      <div className="maze-hud"><span className={won ? 'maze-status maze-won' : 'maze-status'}><i />{message}</span><span className="maze-moves">MOVES <b>{moves}</b></span></div>
-      <div className="maze-footer">
-        <div className="maze-keys"><span>MOVE</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><small>or arrow keys</small></div>
-        <div className="maze-controls" aria-label="Touch controls">
-          <button onClick={() => move({ x: 0, z: -1 })} aria-label="Move up">↑</button>
-          <button onClick={() => move({ x: -1, z: 0 })} aria-label="Move left">←</button>
-          <button onClick={() => move({ x: 0, z: 1 })} aria-label="Move down">↓</button>
-          <button onClick={() => move({ x: 1, z: 0 })} aria-label="Move right">→</button>
-        </div>
-        <button className="maze-reset" type="button" onClick={reset}>↻ Restart</button>
-      </div>
+      {graphicsError ? <div className="career-error">{graphicsError}</div> : <div className="maze-stage career-stage" ref={mountRef} role="img" aria-label="Interactive 3D career journey timeline. Click milestones or use left and right arrow keys." />}
+      <div className="career-world-controls"><span><i className="career-dot role-dot" /> Role</span><span><i className="career-dot project-dot" /> Project</span><small>Drag to orbit · Scroll to zoom · ← → to browse</small></div>
+      <article className="career-card" key={selected.id}>
+        <div className="career-card-top"><span className={selected.type === 'ROLE' ? 'career-type role-type' : 'career-type project-type'}>{selected.type === 'ROLE' ? 'CAREER MILESTONE' : 'FEATURED PROJECT'}</span><span className="career-date">{selected.date}</span></div>
+        <h3>{selected.title}</h3><p className="career-company">{selected.company}</p><p className="career-summary">{selected.summary}</p>
+        <div className="career-card-bottom"><span>{selected.skills}</span><nav aria-label="Career milestones">
+          <button type="button" aria-label="Previous milestone" onClick={() => selectNext(-1)}>←</button><span>{STOPS.findIndex((stop) => stop.id === selected.id) + 1} / {STOPS.length}</span><button type="button" aria-label="Next milestone" onClick={() => selectNext(1)}>→</button>
+        </nav></div>
+      </article>
     </section>
   );
 };

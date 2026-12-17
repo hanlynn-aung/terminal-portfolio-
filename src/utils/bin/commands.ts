@@ -35,12 +35,12 @@ ${output}
 [ctrl+l]/clear: clear terminal.
 
 Type 'sumfetch' to display summary.
-Type 'game' to launch the 3D Neon Maze.
+Type 'game' to explore the 3D career journey.
 `;
 };
 
 export const game = async (args: string[]): Promise<string> => {
-  return '<span data-launch-game="true">Launching Neon Maze... Use WASD or arrow keys. Press Escape to return to the terminal.</span>';
+  return '<span data-launch-game="true">Opening the 3D career journey... Click milestones to explore roles and projects. Drag to orbit, scroll to zoom, or use ← → to browse. Press Escape to return.</span>';
 };
 
 // Redirection
