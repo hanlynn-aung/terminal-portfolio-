@@ -5,6 +5,7 @@ import { Input } from '../components/input';
 import { useHistory } from '../components/history/hook';
 import { History } from '../components/history/History';
 import { banner } from '../utils/bin';
+import { NeonMaze } from '../components/NeonMaze';
 
 interface IndexPageProps {
   inputRef: React.MutableRefObject<HTMLInputElement>;
@@ -12,6 +13,7 @@ interface IndexPageProps {
 
 const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
   const containerRef = React.useRef(null);
+  const [gameOpen, setGameOpen] = React.useState(false);
   const {
     history,
     command,
@@ -35,8 +37,20 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
     }
   }, [history]);
 
-  const siteUrl = 'https://hanlynn-aung.vercel.app';
-  const description = `Interactive terminal portfolio of ${config.name} — Java Software Engineer at KBZ Bank. Explore projects, skills, and experience via a CLI-inspired interface.`;
+  React.useEffect(() => {
+    const onGameCommand = () => setGameOpen(true);
+    window.addEventListener('portfolio:open-game', onGameCommand);
+    return () => window.removeEventListener('portfolio:open-game', onGameCommand);
+  }, []);
+
+  React.useEffect(() => {
+    const onGameCommand = () => setGameOpen(true);
+    window.addEventListener('portfolio:open-game', onGameCommand);
+    return () => window.removeEventListener('portfolio:open-game', onGameCommand);
+  }, []);
+
+  const siteUrl = 'https://hanlynaung-portfolio-74xsmg-han-lynn-aung.vercel.app';
+  const description = `Interactive terminal portfolio of ${config.name}, a Senior Java Backend Engineer with 4+ years building reliable banking, enterprise, and business platforms.`;
 
   return (
     <>
@@ -70,7 +84,7 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
               '@context': 'https://schema.org',
               '@type': 'Person',
               name: config.name,
-              jobTitle: 'Java Software Engineer',
+              jobTitle: 'Senior Java Developer | Java Backend Engineer',
               email: config.email,
               url: siteUrl,
               sameAs: [
@@ -88,8 +102,33 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
       </Head>
 
       <div className="p-2 sm:p-5 md:p-7 overflow-hidden h-full border-2 rounded-lg border-themed-yellow">
-        <div ref={containerRef} className="overflow-y-auto h-full overflow-x-hidden">
+        <div className="terminal-toolbar" aria-label="Terminal status">
+          <div className="terminal-lights" aria-hidden="true"><span /><span /><span /></div>
+          <span className="terminal-title">{config.name} <span>· Java Backend Engineer</span></span>
+          <a className="terminal-cv-link" href={config.cv_url} target="_blank" rel="noreferrer">Open CV ↗</a>
+        </div>
+        {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
+        {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
+        <div ref={containerRef} className="overflow-y-auto h-full overflow-x-hidden terminal-content">
           <History history={history} />
+          {history.length === 1 && (
+            <div className="quick-start" aria-label="Quick start commands">
+              <span className="quick-start-label">QUICK START</span>
+              {[
+                ['about', 'About me'],
+                ['jobprojects', 'Projects'],
+                ['impact', 'Impact'],
+                ['experience', 'Experience'],
+                ['contact', 'Contact'],
+              ].map(([value, label]) => (
+                <button key={value} type="button" className="command-chip" onClick={() => {
+                  setCommand(value);
+                  inputRef.current?.focus();
+                }}>{label}<span>$ {value}</span></button>
+              ))}
+              <p className="quick-start-hint">Choose a shortcut, or type <code>help</code> to explore.</p>
+            </div>
+          )}
           <Input
             inputRef={inputRef}
             containerRef={containerRef}

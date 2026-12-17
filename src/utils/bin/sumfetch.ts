@@ -15,18 +15,18 @@ const sumfetch = async (args: string[]): Promise<string> => {
 
   const aboutText = `
     <div class="sumfetch-container" role="region" aria-labelledby="about-title">
-      <p id="about-title"><strong>Java Software Engineer</strong> at KBZ Bank</p>
-      <p>Building scalable, high-performance backend systems</p>
-      <p>Specializing in robust API design, system integration, and data reliability</p>
+      <p id="about-title"><strong>Java Backend Engineer</strong> at KBZ Bank</p>
+      <p>4+ years building backend applications and APIs for banking and business platforms</p>
+      <p>Focused on reliable integrations, transaction integrity, concurrency, and maintainable services</p>
 
       <p><strong>📋 Key Projects:</strong></p>
       <p>🏦 Agency Banking · ⚖️ Dispute & Chargeback · 🏆 Loyalty & Rewards</p>
       <p>🛢️ E-Governance · 🛒 Merchant Portal</p>
 
       <p><strong>🛠️ Tech Stack:</strong></p>
-      <p>Java, Spring Boot, React, Thymeleaf</p>
-      <p>PostgreSQL, MySQL, MongoDB, Oracle, Redis</p>
-      <p>Docker, Git, AWS</p>
+      <p>Java, Spring, Spring Boot, REST APIs, MVC</p>
+      <p>SQL, NoSQL, Redis · JavaScript, React</p>
+      <p>Docker, AWS, Git, Jasper</p>
 
       <p>📄 <u><a href="${config.cv_url}" target="_blank" rel="noopener noreferrer">Download CV</a></u></p>
       <p>📁 <u><a href="${config.repo}" target="_blank" rel="noopener noreferrer">Terminal Portfolio Repo</a></u></p>

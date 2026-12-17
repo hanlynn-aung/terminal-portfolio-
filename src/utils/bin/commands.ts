@@ -35,7 +35,13 @@ ${output}
 [ctrl+l]/clear: clear terminal.
 
 Type 'sumfetch' to display summary.
+Type 'game' to launch the 3D Neon Maze.
 `;
+};
+
+export const game = async (args: string[]): Promise<string> => {
+  window.dispatchEvent(new CustomEvent('portfolio:open-game'));
+  return 'Launching Neon Maze... Use WASD or arrow keys. Press Escape to return to the terminal.';
 };
 
 // Redirection
@@ -46,16 +52,23 @@ export const repo = async (args: string[]): Promise<string> => {
 
 // About
 export const about = async (args: string[]): Promise<string> => {
-  return `Hi, I am ${config.name}, a Java Software Engineer with a passion for building scalable, high-performance backend systems.
+  return `Hi, I'm ${config.name}, a Java Backend Engineer with 4+ years of experience building backend applications and APIs for banking, enterprise, and business platforms.
 
-Experienced in designing robust APIs, integrating complex systems, and ensuring data integrity and reliability. Known for strong problem-solving skills, keen attention to detail, and a collaborative, team-oriented mindset. Committed to delivering clean, efficient, and high-quality code that drives impactful results.
+I work with Java, Spring Boot, REST APIs, Redis, and SQL/NoSQL databases. My focus is reliable integrations, transaction integrity, performance, and maintainable systems.
 
-📋 Projects & Contributions:
-- Contributed to Dispute & Chargeback, Agency Banking, and Eaxi Account Withdrawal projects, delivering reliable and scalable backend solutions.
-- Collaborated with cross-functional teams to implement integrations, resolve technical issues, and ensure smooth project delivery.
-- Ensured high system performance, maintainability, and timely completion of project milestones.
+📋 Selected work:
+- Agency Banking: core banking integration, transaction integrity, and concurrency in high-traffic services.
+- Dispute & Chargeback: centralized case management with document workflows, escalations, notifications, and reporting.
+- Loyalty & Rewards: integrated APIs across G&G, Capital, and Panamax, partnering with QA, product, and finance on data accuracy.
+- Edible Oil E-Governance: quota tracking and integrations with Taw Win Akariz, CTZ Pay, and Panamax.
+- Merchant Portal: backend development with Java, Spring Boot, and Redis.
 
-📍 2025 Sep - Current | KBZ Bank
+💼 Experience:
+- Sep 2025–Present | Java Backend Engineer, KBZ Bank
+- Dec 2023–Sep 2025 | Junior Java Engineer, Capital Diamond Star Group
+- Jul 2022–Dec 2023 | Java Developer Intern & OJT, Startin Point / Global Wave
+
+I also mentor interns and trainees and work closely with cross-functional teams.
 
 More about me:
   'sumfetch' - short summary.
@@ -92,8 +105,34 @@ export const resume = async (args: string[]): Promise<string> => {
 
 // Contact
 export const email = async (args: string[]): Promise<string> => {
-  window.open(`mailto:${config.email}`);
-  return `Opening mailto:${config.email}...`;
+  return `Contact ${config.name}
+
+Email: <a class="text-themed-blue underline" href="mailto:${config.email}">${config.email}</a>
+GitHub: <a class="text-themed-blue underline" href="https://github.com/${config.social.github}" target="_blank" rel="noopener noreferrer">github.com/${config.social.github}</a>
+LinkedIn: <a class="text-themed-blue underline" href="https://www.linkedin.com/in/${config.social.linkedin}/" target="_blank" rel="noopener noreferrer">linkedin.com/in/${config.social.linkedin}</a>
+CV: <a class="text-themed-blue underline" href="${config.cv_url}" target="_blank" rel="noopener noreferrer">View CV</a>
+
+Use 'email' to start an email, or 'cv' to open the full CV.`;
+};
+
+export const contact = email;
+
+export const impact = async (args: string[]): Promise<string> => {
+  return `Selected impact
+
+🏦 Banking reliability
+Integrated core banking services with a focus on transaction integrity during failures; resolved concurrency issues in high-traffic services to improve throughput.
+
+⚖️ Workflow automation
+Delivered a centralized Dispute & Chargeback platform covering document workflows, case escalation, notifications, and reporting.
+
+🔗 Cross-platform delivery
+Integrated Loyalty & Rewards APIs across G&G, Capital, and Panamax; connected Edible Oil E-Governance with Taw Win Akariz, CTZ Pay, and Panamax.
+
+🧑‍🏫 Team contribution
+Mentored interns and trainees and worked with QA, product, and finance teams to improve data accuracy.
+
+Impact is described qualitatively because no verified numeric metrics were provided.`;
 };
 
 export const github = async (args: string[]): Promise<string> => {
@@ -139,8 +178,9 @@ export const whoami = async (args: string[]): Promise<string> => {
 };
 
 export const ls = async (args: string[]): Promise<string> => {
-  return `about      readme       jobprojects      myprojects    skills      cv        resume
-github     linkedin     sumfetch         weather       help      theme     quote`;
+  return `about      experience   jobprojects   impact       skills       cv
+contact    github       linkedin      sumfetch      email        resume
+theme      quote        weather       readme        repo         help`;
 };
 
 // export const cd = async (args: string[]): Promise<string> => {
@@ -174,31 +214,75 @@ export const sudo = async (args?: string[]): Promise<string> => {
 };
 
 export const jobprojects = async (args: string[]): Promise<string> => {
+  if (args.length > 0) {
+    const query = args.join(' ').toLowerCase();
+    const projects = {
+      'agency-banking': `🏦 Agency Banking | KBZ Bank
+
+Focus: reliable core banking integration and transaction integrity.
+My contribution: addressed concurrency issues in simultaneous transactions, resolved structural bottlenecks, designed database architecture for transaction tracking, and implemented secure authentication and external notifications.
+Engineering themes: failure handling, consistency, concurrency, throughput, and large-scale operations.
+
+Sensitive implementation details are intentionally kept private.`,
+      'dispute-chargeback': `⚖️ Dispute & Chargeback | KBZ Bank
+
+Focus: centralize dispute case management for banking support and compliance workflows.
+My contribution: delivered document processing, case escalation, status notifications, reporting, and integrations with enterprise systems.
+Engineering themes: workflow automation, integration, traceability, and data integrity.
+
+Sensitive implementation details are intentionally kept private.`,
+      'loyalty-rewards': `🏆 Loyalty & Rewards | Capital Diamond Star Group
+
+Focus: connect rewards APIs across G&G, Capital, and Panamax.
+My contribution: built and integrated APIs, partnered with QA, product, and finance to resolve data discrepancies, delivered on schedule, and mentored interns and trainees.
+Engineering themes: API integration, cross-team delivery, and reporting accuracy.`,
+      'edible-oil': `🛢️ Edible Oil E-Governance | Capital Diamond Star Group
+
+Focus: accurate quota tracking and timely merchant data.
+My contribution: designed the quota-tracking system, standardized data across platforms, and integrated Taw Win Akariz, CTZ Pay, and Panamax.
+Engineering themes: data consistency, system integration, and reporting.`,
+      'merchant-portal': `🛒 Merchant Portal | Capital Diamond Star Group
+
+Focus: backend services for a merchant-facing portal.
+My contribution: developed the backend using Java, Spring Boot, and Redis and mentored interns and trainees.
+Engineering themes: backend APIs, caching, and maintainable services.`,
+    };
+    const project = projects[query as keyof typeof projects];
+    if (project) return `${project}\n\nTry: jobprojects, impact, or experience.`;
+    return `Project not found: ${query}
+
+Available projects: agency-banking, dispute-chargeback, loyalty-rewards, edible-oil, merchant-portal
+Example: jobprojects agency-banking`;
+  }
+
   return `Here are the projects I've worked on:
+
+For a detailed case study, run 'jobprojects <name>'. For example: jobprojects agency-banking
 
 
 1. 🏦 Agency Banking Project
-   - Spearheaded integration of core banking systems, ensuring high reliability and zero data loss during transaction failures.
-   - Identified and resolved structural bottlenecks, significantly improving application speed, throughput, and overall performance.
-   - Addressed complex concurrency challenges, ensuring safe, accurate, and stable processing of simultaneous user transactions.
-   - Coordinated deployment of critical backend services, including secure user authentication and external notification systems.
-   - Designed and implemented highly scalable database architectures, supporting large-scale daily operations and robust transaction tracking.
+   Detail: 'jobprojects agency-banking'
+   - Integrated core banking services with an emphasis on reliability and protecting transaction integrity during failures.
+   - Resolved structural bottlenecks and concurrency issues in high-traffic services to improve throughput.
+   - Designed database structures for transaction tracking and large-scale operations.
+   - Implemented secure authentication and external notifications.
 
 2. ⚖️ Dispute & Chargeback Project
-   - Successfully delivered a centralized Dispute & Chargeback platform, streamlining support workflows and modernizing case management.
-   - Collaborated with stakeholders and cross-functional teams to translate complex banking and compliance requirements into an intuitive, automated tracking system.
-   - Increased operational efficiency by automating critical workflows, including document processing, case escalations, and status notifications.
-   - Ensured high data accuracy and reliability by integrating the platform with multiple core enterprise systems.
-   - Empowered leadership with real-time dashboards and automated reporting for enhanced visibility into operational metrics.
+   Detail: 'jobprojects dispute-chargeback'
+   - Delivered centralized case management for banking support and compliance workflows.
+   - Automated document workflows, case escalations, status notifications, and reporting.
+   - Integrated enterprise systems to provide a consolidated source of truth for disputes.
 
 3. 🏆 Loyalty & Rewards Point Project
+   Detail: 'jobprojects loyalty-rewards'
    - Developed and integrated APIs for the Loyalty and Rewards Point system across G&G, Capital, and Panamax.
    - Ensured data accuracy and resolved discrepancies with QA, product, data, and finance teams.
    - Mentored interns and trainees, sharing technical knowledge and project insights.
    - Delivered a fully functional, integrated system on schedule.
-   - Improved reporting accuracy and operational efficiency, earning recognition from stakeholders.
+   - Worked with QA, product, and finance teams to resolve data discrepancies and improve reporting accuracy.
 
 4. 🛢️ Edible Oil E-Governance Platform
+   Detail: 'jobprojects edible-oil'
    - Developed and integrated APIs to support core system functionality and ensure smooth operations.
    - Designed and managed a robust quota tracking system, improving accuracy and timeliness for merchants.
    - Standardized data across platforms and integrated with Taw Win Akariz, CTZ Pay, and Panamax.
@@ -206,13 +290,28 @@ export const jobprojects = async (args: string[]): Promise<string> => {
    - Mentored management trainees and interns, sharing technical knowledge and delivering the project on schedule.
 
 5. 🛒 Merchant Portal Project
-   - Contributed to Merchant Portal using Java, Spring Boot, and Redis, focusing on backend development.
-   - Developed and maintained user management functionality, ensuring secure and efficient operations.
-   - Implemented report download features, providing accurate and timely data access for stakeholders.
-   - Collaborated with cross-functional teams to integrate systems and resolve technical issues.
-   - Ensured high system performance, reliability, and maintainability, meeting project deadlines.
+   Detail: 'jobprojects merchant-portal'
+   - Developed Merchant Portal backend services using Java, Spring Boot, and Redis.
 
 Type 'about' to learn more about my experience.
+`;
+};
+
+export const experience = async (args: string[]): Promise<string> => {
+  return `Professional experience:
+
+KBZ Bank | Java Backend Engineer | Sep 2025–Present
+- Core banking integration for Agency Banking, focused on service reliability and transaction integrity.
+- Centralized Dispute & Chargeback platform with automated documents, escalations, and notifications.
+- Resolved bottlenecks and concurrency issues in high-traffic services.
+
+Capital Diamond Star Group | Junior Java Engineer | Dec 2023–Sep 2025
+- Loyalty & Rewards APIs integrated across G&G, Capital, and Panamax.
+- Quota tracking for Edible Oil E-Governance with Taw Win Akariz, CTZ Pay, and Panamax integrations.
+- Merchant Portal backend using Java, Spring Boot, and Redis; mentored interns and trainees.
+
+Startin Point / Global Wave | Java Developer Intern & OJT | Jul 2022–Dec 2023
+- Built web applications with Spring Framework and Thymeleaf; completed Spring Boot training.
 `;
 };
 
@@ -225,8 +324,8 @@ export const skills = async (args: string[]): Promise<string> => {
 🚀 Frameworks & Libraries:
 - Spring Boot, React, Thymeleaf
 
-🗄️ Databases:
-- PostgreSQL, MySQL, MongoDB, Oracle
+🗄️ Data:
+- SQL, NoSQL, Redis
 
 ⚡ Cache & Data:
 - Redis
@@ -236,9 +335,6 @@ export const skills = async (args: string[]): Promise<string> => {
 
 ☁️ Cloud:
 - AWS
-
-🤖 Emerging Tech:
-- AI
 
 Type 'cv' to open my resume or 'sumfetch' for a quick summary.
 `;

@@ -76,6 +76,56 @@ body > div:first-child,
 
 .border-themed-yellow { border-color: var(--color-yellow); }
 
+.terminal-toolbar {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0 0.9rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--color-foreground) 14%, transparent);
+    font-size: 11px;
+}
+.terminal-lights { display: flex; gap: 5px; }
+.terminal-lights span { width: 9px; height: 9px; border-radius: 50%; background: var(--color-red); opacity: .85; }
+.terminal-lights span:nth-child(2) { background: var(--color-yellow); }
+.terminal-lights span:nth-child(3) { background: var(--color-green); }
+.terminal-title { color: var(--color-foreground); opacity: .82; flex: 1; }
+.terminal-title span { opacity: .65; }
+.terminal-cv-link { color: var(--color-blue); text-decoration: none; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--color-blue) 45%, transparent); border-radius: 6px; transition: background-color .18s ease, transform .18s ease; }
+.terminal-cv-link:hover { background: color-mix(in srgb, var(--color-blue) 13%, transparent); transform: translateY(-1px); }
+.terminal-content { height: calc(100% - 42px) !important; padding-top: .35rem; }
+.quick-start { margin: .6rem 0 1.2rem; padding: 14px; border: 1px solid color-mix(in srgb, var(--color-foreground) 13%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--color-foreground) 3%, transparent); animation: quick-start-in .42s ease-out both; }
+.quick-start-label { display: block; margin-bottom: 10px; color: var(--color-gray); font-size: 9px; letter-spacing: .16em; }
+.command-chip { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 7px 7px 0; padding: 8px 11px; border: 1px solid color-mix(in srgb, var(--color-yellow) 42%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--color-yellow) 8%, transparent); color: var(--color-foreground); font: inherit; font-size: 11px; text-align: left; cursor: pointer; transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+.command-chip span { color: var(--color-green); font-size: 9px; }
+.command-chip:hover, .command-chip:focus-visible { outline: none; border-color: var(--color-yellow); background: color-mix(in srgb, var(--color-yellow) 16%, transparent); transform: translateY(-2px); }
+.quick-start-hint { margin: 3px 0 0; color: var(--color-foreground); opacity: .65; font-size: 10px; }
+.quick-start-hint code { color: var(--color-green); }
+@keyframes quick-start-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .quick-start, .command-chip, .terminal-cv-link { animation: none; transition: none; } }
+@media (max-width: 500px) { .terminal-toolbar { padding: 0 .4rem; gap: .5rem; } .terminal-title { font-size: 9px; } .terminal-cv-link { padding: 5px 7px; font-size: 9px; } .quick-start { padding: 10px; } }
+
+.maze-game { margin: .75rem 0 1rem; padding: clamp(14px, 3vw, 24px); border: 1px solid rgba(126, 233, 210, .22); border-radius: 14px; background: radial-gradient(ellipse at 50% 0%, rgba(79, 70, 150, .2), transparent 58%), #080b16; color: #e9edf8; font-family: Inter, ui-sans-serif, system-ui, sans-serif; box-shadow: 0 20px 70px rgba(0,0,0,.26), inset 0 1px rgba(255,255,255,.05); animation: quick-start-in .3s ease-out both; }
+.maze-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.maze-eyebrow { margin: 0 0 4px; color: #8d9ab4; font: 10px 'Hack', monospace; letter-spacing: .18em; }
+.maze-header h2 { margin: 0; font-size: clamp(20px, 4vw, 28px); letter-spacing: -.04em; }
+.maze-description { margin: 5px 0 0; color: #8e9ab2; font-size: 12px; }
+.maze-exit, .maze-reset { color: #bbc6d8; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 7px; padding: 8px 10px; font-size: 11px; cursor: pointer; }
+.maze-exit:hover, .maze-reset:hover { border-color: rgba(126,233,210,.5); color: #7ee9d2; }
+.maze-exit span { margin-left: 6px; color: #727f96; font: 9px 'Hack', monospace; }
+.maze-stage { height: clamp(250px, 45vw, 420px); margin-top: 16px; overflow: hidden; border: 1px solid rgba(130,150,190,.16); border-radius: 9px; background: #070a14; }
+.maze-stage canvas { display: block; width: 100%; height: 100%; }
+.maze-hud { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 12px 2px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.maze-status { color: #a1aec4; font-size: 11px; }.maze-status i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: #b99cff; box-shadow: 0 0 10px #9b76ff; }
+.maze-won { color: #7ee9d2; }.maze-won i { background: #7ee9d2; box-shadow: 0 0 12px #7ee9d2; }
+.maze-moves { color: #71809a; font: 9px 'Hack', monospace; letter-spacing: .1em; }.maze-moves b { margin-left: 6px; color: #ecf1fb; font-size: 12px; }
+.maze-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; }
+.maze-keys { display: flex; align-items: center; gap: 5px; color: #697792; font: 9px 'Hack', monospace; }.maze-keys > span { margin-right: 5px; letter-spacing: .12em; }.maze-keys kbd { min-width: 21px; padding: 4px 6px; text-align: center; color: #d2d9e7; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 4px; }.maze-keys small { margin-left: 4px; font: 9px 'Hack', monospace; }
+.maze-controls { display: none; grid-template-columns: repeat(3, 36px); gap: 4px; }.maze-controls button { width: 36px; height: 32px; color: #dce4f3; background: #151c2b; border: 1px solid #303c52; border-radius: 6px; font-size: 16px; }.maze-controls button:first-child { grid-column: 2; }.maze-controls button:nth-child(2) { grid-column: 1; grid-row: 2; }.maze-controls button:nth-child(3) { grid-column: 2; grid-row: 2; }.maze-controls button:nth-child(4) { grid-column: 3; grid-row: 2; }
+@media (max-width: 620px) { .maze-controls { display: grid; }.maze-keys small { display: none; } }
+@media (max-width: 390px) { .maze-keys { gap: 3px; }.maze-keys kbd { min-width: 18px; padding: 4px; }.maze-footer { gap: 6px; }.maze-reset { padding: 7px; font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { .maze-game { animation: none; } }
+
 /* ===============================
    Hide scrollbar but keep scroll functionality
    =============================== */
