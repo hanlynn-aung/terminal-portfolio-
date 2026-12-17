@@ -14,6 +14,7 @@ interface IndexPageProps {
 const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
   const containerRef = React.useRef(null);
   const [gameOpen, setGameOpen] = React.useState(false);
+  const openGame = React.useCallback(() => setGameOpen(true), []);
   const {
     history,
     command,
@@ -97,7 +98,7 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
         </div>
         {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
         <div ref={containerRef} className="overflow-y-auto h-full overflow-x-hidden terminal-content">
-          <History history={history} onLaunchGame={() => setGameOpen(true)} />
+          <History history={history} onLaunchGame={openGame} />
           {history.length === 1 && (
             <div className="quick-start" aria-label="Quick start commands">
               <span className="quick-start-label">QUICK START</span>

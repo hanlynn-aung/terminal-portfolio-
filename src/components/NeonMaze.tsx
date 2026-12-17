@@ -28,24 +28,38 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [selectedId, setSelectedId] = React.useState(STOPS[0].id);
   const selected = STOPS.find((stop) => stop.id === selectedId) || STOPS[0];
   const selectedRef = React.useRef(selectedId);
+  const driveKeys = React.useRef(new Set<string>());
   const [graphicsError, setGraphicsError] = React.useState('');
-
-  const selectNext = React.useCallback((offset: number) => {
-    const index = STOPS.findIndex((stop) => stop.id === selectedRef.current);
-    const next = STOPS[(index + offset + STOPS.length) % STOPS.length];
-    selectedRef.current = next.id;
-    setSelectedId(next.id);
-  }, []);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onExit();
-      if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') selectNext(1);
-      if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') selectNext(-1);
+      const key = event.key.toLowerCase();
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(key)) {
+        event.preventDefault();
+        driveKeys.current.add(key);
+      }
     };
+    const onKeyUp = (event: KeyboardEvent) => driveKeys.current.delete(event.key.toLowerCase());
+    const onBlur = () => driveKeys.current.clear();
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onExit, selectNext]);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [onExit]);
+
+  const pressControl = (key: string) => driveKeys.current.add(key);
+  const releaseControl = (key: string) => driveKeys.current.delete(key);
+  const selectNext = (offset: number) => {
+    const index = STOPS.findIndex((stop) => stop.id === selectedRef.current);
+    const next = STOPS[(index + offset + STOPS.length) % STOPS.length];
+    selectedRef.current = next.id;
+    setSelectedId(next.id);
+  };
 
   React.useEffect(() => {
     const mount = mountRef.current;
@@ -72,8 +86,10 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const focusTarget = new THREE.Vector3(...STOPS[0].position);
     let angle = .18;
     let zoom = 1;
+    let carYaw = -Math.PI / 2;
+    let carSpeed = 0;
     const updateCamera = () => {
-      camera.position.set(target.x + Math.sin(angle) * 13 * zoom, 8.4 * zoom, target.z + Math.cos(angle) * 16 * zoom);
+      camera.position.set(target.x + Math.sin(angle + carYaw) * 10.5 * zoom, 6.5 * zoom, target.z + Math.cos(angle + carYaw) * 13 * zoom);
       camera.lookAt(target);
     };
     updateCamera();
@@ -95,9 +111,29 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     gridMats.forEach((material: any) => { material.transparent = true; material.opacity = .23; });
     scene.add(grid);
 
-    // Glowing route that connects each chapter of the career.
-    const routePoints = STOPS.map((stop) => new THREE.Vector3(...stop.position).add(new THREE.Vector3(0, -.12, 0)));
-    const route = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(routePoints), 160, .055, 8, false), new THREE.MeshStandardMaterial({ color: '#7a67ff', emissive: '#4934ff', emissiveIntensity: 1.35, metalness: .25, roughness: .3 }));
+    // A broad, drivable ribbon winds through each career chapter.
+    const routePoints = STOPS.map((stop) => new THREE.Vector3(stop.position[0], -.12, stop.position[2]));
+    const routeCurve = new THREE.CatmullRomCurve3(routePoints);
+    const roadPoints = routeCurve.getPoints(220);
+    const roadVertices: number[] = [];
+    const roadIndices: number[] = [];
+    roadPoints.forEach((point: any, index: number) => {
+      const tangent = routeCurve.getTangentAt(index / (roadPoints.length - 1));
+      const side = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize().multiplyScalar(.48);
+      roadVertices.push(point.x + side.x, -.19, point.z + side.z, point.x - side.x, -.19, point.z - side.z);
+      if (index < roadPoints.length - 1) {
+        const base = index * 2;
+        roadIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      }
+    });
+    const roadGeometry = new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(roadVertices, 3));
+    roadGeometry.setIndex(roadIndices);
+    roadGeometry.computeVertexNormals();
+    const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({ color: '#171b31', emissive: '#17133a', emissiveIntensity: .8, roughness: .5, metalness: .25, side: THREE.DoubleSide }));
+    scene.add(road);
+    const route = new THREE.Mesh(new THREE.TubeGeometry(routeCurve, 220, .025, 6, false), new THREE.MeshBasicMaterial({ color: '#7865ff' }));
+    route.position.y = -.08;
     scene.add(route);
 
     const markerGeometry = new THREE.OctahedronGeometry(.43, 1);
@@ -135,16 +171,38 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       }
     });
 
-    // The traveler moves along the route as a milestone is selected.
+    // Small neon roadster that the visitor drives through the timeline.
     const traveler = new THREE.Group();
-    const travelerCore = new THREE.Mesh(new THREE.SphereGeometry(.18, 18, 14), new THREE.MeshStandardMaterial({ color: '#fff0a1', emissive: '#ffb84a', emissiveIntensity: 2.4, roughness: .2 }));
-    const travelerTip = new THREE.Mesh(new THREE.ConeGeometry(.12, .32, 8), new THREE.MeshStandardMaterial({ color: '#ffcc70', emissive: '#fa8c45', emissiveIntensity: 1.5, roughness: .25 }));
-    travelerTip.rotation.x = Math.PI / 2;
-    travelerTip.position.z = -.2;
-    traveler.add(travelerCore, travelerTip);
-    traveler.position.set(STOPS[0].position[0], .85, STOPS[0].position[2]);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(.72, .22, 1.12), new THREE.MeshStandardMaterial({ color: '#765aff', emissive: '#3218b5', emissiveIntensity: 1.2, metalness: .48, roughness: .24 }));
+    chassis.position.y = .27;
+    traveler.add(chassis);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(.48, .28, .48), new THREE.MeshStandardMaterial({ color: '#6ae9e4', emissive: '#1e8e9d', emissiveIntensity: .7, metalness: .5, roughness: .18 }));
+    cabin.position.set(0, .49, .12);
+    traveler.add(cabin);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(.58, .1, .22), new THREE.MeshStandardMaterial({ color: '#ffc86b', emissive: '#ff9b38', emissiveIntensity: 2.2, metalness: .3, roughness: .22 }));
+    nose.position.set(0, .3, -.52);
+    traveler.add(nose);
+    const wheelGeometry = new THREE.CylinderGeometry(.15, .15, .12, 16);
+    const wheelMaterial = new THREE.MeshStandardMaterial({ color: '#10131d', roughness: .8, metalness: .2 });
+    const wheels: any[] = [];
+    [[-.36, .16, -.34], [.36, .16, -.34], [-.36, .16, .34], [.36, .16, .34]].forEach(([x, y, z]) => {
+      const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, y, z);
+      wheels.push(wheel);
+      traveler.add(wheel);
+    });
+    const headlightMaterial = new THREE.MeshBasicMaterial({ color: '#fff3ad' });
+    [-.22, .22].forEach((x) => {
+      const light = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), headlightMaterial);
+      light.position.set(x, .31, -.61);
+      traveler.add(light);
+    });
+    traveler.position.set(STOPS[0].position[0], -.15, STOPS[0].position[2]);
+    traveler.rotation.y = carYaw;
     scene.add(traveler);
-    const travelerLight = new THREE.PointLight('#ffc76e', 4, 3.5);
+    const travelerLight = new THREE.PointLight('#ffc76e', 2.3, 3.5);
+    travelerLight.position.set(0, .35, 0);
     traveler.add(travelerLight);
 
     const starGeometry = new THREE.BufferGeometry();
@@ -197,7 +255,10 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const targetHit = raycaster.intersectObjects(hitTargets)[0]?.object;
-        if (targetHit?.userData.stopId) setSelectedId(targetHit.userData.stopId);
+        if (targetHit?.userData.stopId) {
+          selectedRef.current = targetHit.userData.stopId;
+          setSelectedId(targetHit.userData.stopId);
+        }
       }
       dragX = null;
     };
@@ -212,15 +273,35 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const render = () => {
       const delta = clock.getDelta();
       const time = clock.elapsedTime;
-      const focusStop = STOPS.find((stop) => stop.id === selectedRef.current) || STOPS[0];
-      focusTarget.set(focusStop.position[0], 0, focusStop.position[2]);
-      target.lerp(focusTarget, .025);
+      const keys = driveKeys.current;
+      const throttle = keys.has('w') || keys.has('arrowup');
+      const reverse = keys.has('s') || keys.has('arrowdown');
+      const steering = Number(keys.has('a') || keys.has('arrowleft')) - Number(keys.has('d') || keys.has('arrowright'));
+      const boost = keys.has('shift') ? 1.65 : 1;
+      if (throttle) carSpeed += 7 * delta;
+      if (reverse) carSpeed -= 8 * delta;
+      if (!throttle && !reverse) carSpeed = THREE.MathUtils.damp(carSpeed, 0, 1.2, delta);
+      carSpeed = THREE.MathUtils.clamp(carSpeed, -2.8, 5.8 * boost);
+      carYaw += steering * delta * (1.45 + Math.min(Math.abs(carSpeed), 5) * .14) * (carSpeed < 0 ? -1 : 1);
+      traveler.position.x += -Math.sin(carYaw) * carSpeed * delta;
+      traveler.position.z += -Math.cos(carYaw) * carSpeed * delta;
+      if (traveler.position.x < -9 || traveler.position.x > 10 || traveler.position.z < -5 || traveler.position.z > 5) {
+        traveler.position.x = THREE.MathUtils.clamp(traveler.position.x, -9, 10);
+        traveler.position.z = THREE.MathUtils.clamp(traveler.position.z, -5, 5);
+        carSpeed *= -.25;
+      }
+      traveler.rotation.y = carYaw;
+      wheels.forEach((wheel) => { wheel.rotation.x += carSpeed * delta * 2.4; });
+      focusTarget.set(traveler.position.x, 0, traveler.position.z);
+      target.lerp(focusTarget, .06);
       updateCamera();
-      const destination = markerById[focusStop.id].position;
-      traveler.position.x = THREE.MathUtils.damp(traveler.position.x, destination.x, 2.2, delta);
-      traveler.position.z = THREE.MathUtils.damp(traveler.position.z, destination.z, 2.2, delta);
-      traveler.position.y = .82 + Math.sin(time * 2.5) * .09;
-      traveler.rotation.y = time * .6;
+      STOPS.forEach((stop) => {
+        const distance = Math.hypot(traveler.position.x - stop.position[0], traveler.position.z - stop.position[2]);
+        if (distance < 1.1 && selectedRef.current !== stop.id) {
+          selectedRef.current = stop.id;
+          setSelectedId(stop.id);
+        }
+      });
       islands.forEach(({ pad, baseY, phase }) => { pad.position.y = baseY + Math.sin(time * 1.1 + phase) * .045; });
       STOPS.forEach((stop, index) => {
         const marker = markerById[stop.id];
@@ -265,11 +346,18 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   return (
     <section className="maze-game career-world" aria-label="3D career journey explorer">
       <header className="maze-header">
-        <div><p className="maze-eyebrow">CAREER ADVENTURE / INTERACTIVE WORLD</p><h2>Explore my journey</h2><p className="maze-description">Travel between career milestones and uncover the projects along the way.</p></div>
+        <div><p className="maze-eyebrow">CAREER ADVENTURE / INTERACTIVE WORLD</p><h2>Explore my journey</h2><p className="maze-description">Drive the neon road, visit each milestone, and uncover the projects along the way.</p></div>
         <button className="maze-exit" onClick={onExit} type="button">Exit world <span>ESC</span></button>
       </header>
       {graphicsError ? <div className="career-error">{graphicsError}</div> : <div className="maze-stage career-stage" ref={mountRef} role="img" aria-label="Interactive 3D career journey timeline. Click milestones or use left and right arrow keys." />}
-      <div className="career-world-controls"><span><i className="career-dot role-dot" /> Role</span><span><i className="career-dot project-dot" /> Project</span><small>Drag to orbit · Scroll to zoom · ← → to browse</small></div>
+      <div className="career-world-controls"><span><i className="career-dot role-dot" /> Role</span><span><i className="career-dot project-dot" /> Project</span><small>WASD / arrows drive · Shift boost · Drag to orbit · Scroll to zoom</small></div>
+      <div className="drive-controls" aria-label="Driving controls">
+        <button type="button" aria-label="Accelerate" onPointerDown={(event) => { event.preventDefault(); pressControl('w'); }} onPointerUp={() => releaseControl('w')} onPointerLeave={() => releaseControl('w')} onPointerCancel={() => releaseControl('w')}>▲</button>
+        <button type="button" aria-label="Steer left" onPointerDown={(event) => { event.preventDefault(); pressControl('a'); }} onPointerUp={() => releaseControl('a')} onPointerLeave={() => releaseControl('a')} onPointerCancel={() => releaseControl('a')}>◀</button>
+        <button type="button" aria-label="Brake and reverse" onPointerDown={(event) => { event.preventDefault(); pressControl('s'); }} onPointerUp={() => releaseControl('s')} onPointerLeave={() => releaseControl('s')} onPointerCancel={() => releaseControl('s')}>▼</button>
+        <button type="button" aria-label="Steer right" onPointerDown={(event) => { event.preventDefault(); pressControl('d'); }} onPointerUp={() => releaseControl('d')} onPointerLeave={() => releaseControl('d')} onPointerCancel={() => releaseControl('d')}>▶</button>
+        <button type="button" className="drive-boost" aria-label="Boost" onPointerDown={(event) => { event.preventDefault(); pressControl('shift'); }} onPointerUp={() => releaseControl('shift')} onPointerLeave={() => releaseControl('shift')} onPointerCancel={() => releaseControl('shift')}>BOOST</button>
+      </div>
       <article className="career-card" key={selected.id}>
         <div className="career-card-top"><span className={selected.type === 'ROLE' ? 'career-type role-type' : 'career-type project-type'}>{selected.type === 'ROLE' ? 'CAREER MILESTONE' : 'FEATURED PROJECT'}</span><span className="career-date">{selected.date}</span></div>
         <h3>{selected.title}</h3><p className="career-company">{selected.company}</p><p className="career-summary">{selected.summary}</p>

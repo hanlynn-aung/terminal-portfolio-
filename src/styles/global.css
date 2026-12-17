@@ -147,6 +147,11 @@ body > div:first-child,
 .career-card-bottom nav button { width: 30px; height: 28px; color: #e0e5f0; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.13); border-radius: 6px; cursor: pointer; }
 .career-card-bottom nav button:hover { color: #71ffe0; border-color: #71ffe0; }
 .career-error { min-height: 200px; display: grid; place-items: center; padding: 24px; color: #c3ccdc; text-align: center; }
+.drive-controls { display: none; grid-template-columns: repeat(4, 42px) auto; align-items: center; gap: 6px; margin: 4px 0 10px; }
+.drive-controls button { min-width: 42px; height: 38px; color: #e1e7f5; background: linear-gradient(145deg, #202944, #121a2c); border: 1px solid rgba(151,132,255,.32); border-radius: 7px; touch-action: none; user-select: none; }
+.drive-controls button:active { color: #71ffe0; border-color: #71ffe0; background: #203642; }
+.drive-controls .drive-boost { min-width: 66px; color: #ffc86b; font: 9px 'Hack', monospace; letter-spacing: .08em; }
+@media (max-width: 700px) { .drive-controls { display: grid; } }
 @media (max-width: 600px) { .career-world-controls { gap: 10px; font-size: 9px; }.career-world-controls small { max-width: 125px; text-align: right; line-height: 1.5; }.career-card { padding: 12px; }.career-date { font-size: 9px; }.career-card-bottom { align-items: flex-end; }.career-card-bottom > span { max-width: 62%; line-height: 1.5; }.career-summary { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .career-card { animation: none; } }
 .career-stage { cursor: grab; touch-action: pan-y; }
