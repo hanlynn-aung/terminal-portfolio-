@@ -40,8 +40,7 @@ Type 'game' to launch the 3D Neon Maze.
 };
 
 export const game = async (args: string[]): Promise<string> => {
-  window.dispatchEvent(new CustomEvent('portfolio:open-game'));
-  return 'Launching Neon Maze... Use WASD or arrow keys. Press Escape to return to the terminal.';
+  return '<span data-launch-game="true">Launching Neon Maze... Use WASD or arrow keys. Press Escape to return to the terminal.</span>';
 };
 
 // Redirection

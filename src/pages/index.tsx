@@ -37,18 +37,6 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
     }
   }, [history]);
 
-  React.useEffect(() => {
-    const onGameCommand = () => setGameOpen(true);
-    window.addEventListener('portfolio:open-game', onGameCommand);
-    return () => window.removeEventListener('portfolio:open-game', onGameCommand);
-  }, []);
-
-  React.useEffect(() => {
-    const onGameCommand = () => setGameOpen(true);
-    window.addEventListener('portfolio:open-game', onGameCommand);
-    return () => window.removeEventListener('portfolio:open-game', onGameCommand);
-  }, []);
-
   const siteUrl = 'https://hanlynaung-portfolio-74xsmg-han-lynn-aung.vercel.app';
   const description = `Interactive terminal portfolio of ${config.name}, a Senior Java Backend Engineer with 4+ years building reliable banking, enterprise, and business platforms.`;
 
@@ -108,9 +96,8 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
           <a className="terminal-cv-link" href={config.cv_url} target="_blank" rel="noreferrer">Open CV ↗</a>
         </div>
         {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
-        {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
         <div ref={containerRef} className="overflow-y-auto h-full overflow-x-hidden terminal-content">
-          <History history={history} />
+          <History history={history} onLaunchGame={() => setGameOpen(true)} />
           {history.length === 1 && (
             <div className="quick-start" aria-label="Quick start commands">
               <span className="quick-start-label">QUICK START</span>
