@@ -3,6 +3,10 @@
     "target": "es6",
     "lib": ["dom", "dom.iterable", "esnext"],
     "types": ["node", "react", "react-dom"],
+    "baseUrl": ".",
+    "paths": {
+      "three": ["src/types/three.d.ts"]
+    },
     "allowJs": true,
     "skipLibCheck": true,
     "strict": true,

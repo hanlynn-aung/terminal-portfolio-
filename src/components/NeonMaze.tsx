@@ -1,8 +1,5 @@
 import React from 'react';
-
-// Keep Three.js runtime bundled while this older app uses TypeScript 4.6,
-// which cannot parse the newest Three.js declaration syntax.
-const THREE: any = require('three');
+import THREE from '../utils/threeRuntime';
 
 type Stop = {
   id: string;
@@ -72,6 +69,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     scene.fog = new THREE.Fog('#080b16', 18, 39);
     const camera = new THREE.PerspectiveCamera(44, mount.clientWidth / mount.clientHeight, .1, 100);
     const target = new THREE.Vector3(.5, 0, 0);
+    const focusTarget = new THREE.Vector3(...STOPS[0].position);
     let angle = .18;
     let zoom = 1;
     const updateCamera = () => {
@@ -107,6 +105,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const projectMaterial = new THREE.MeshStandardMaterial({ color: '#74ffe0', emissive: '#14d5b4', emissiveIntensity: 1.65, metalness: .32, roughness: .22 });
     const hitTargets: any[] = [];
     const markerById: Record<string, any> = {};
+    const islands: any[] = [];
     STOPS.forEach((stop, index) => {
       const marker = new THREE.Mesh(markerGeometry, stop.type === 'ROLE' ? roleMaterial : projectMaterial);
       marker.position.set(stop.position[0], .48, stop.position[2]);
@@ -120,6 +119,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       const pad = new THREE.Mesh(new THREE.CylinderGeometry(.64, .72, .12, 32), new THREE.MeshStandardMaterial({ color: '#171c30', emissive: stop.type === 'ROLE' ? '#291952' : '#102c31', emissiveIntensity: .7, metalness: .48, roughness: .32 }));
       pad.position.set(stop.position[0], -.19, stop.position[2]);
       scene.add(pad);
+      islands.push({ pad, baseY: -.19, phase: index * .8 });
       const halo = new THREE.Mesh(new THREE.TorusGeometry(.64, .025, 8, 40), new THREE.MeshBasicMaterial({ color: stop.type === 'ROLE' ? '#9b7aff' : '#55f3d4' }));
       halo.rotation.x = Math.PI / 2;
       halo.position.set(stop.position[0], -.11, stop.position[2]);
@@ -134,6 +134,29 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         scene.add(star);
       }
     });
+
+    // The traveler moves along the route as a milestone is selected.
+    const traveler = new THREE.Group();
+    const travelerCore = new THREE.Mesh(new THREE.SphereGeometry(.18, 18, 14), new THREE.MeshStandardMaterial({ color: '#fff0a1', emissive: '#ffb84a', emissiveIntensity: 2.4, roughness: .2 }));
+    const travelerTip = new THREE.Mesh(new THREE.ConeGeometry(.12, .32, 8), new THREE.MeshStandardMaterial({ color: '#ffcc70', emissive: '#fa8c45', emissiveIntensity: 1.5, roughness: .25 }));
+    travelerTip.rotation.x = Math.PI / 2;
+    travelerTip.position.z = -.2;
+    traveler.add(travelerCore, travelerTip);
+    traveler.position.set(STOPS[0].position[0], .85, STOPS[0].position[2]);
+    scene.add(traveler);
+    const travelerLight = new THREE.PointLight('#ffc76e', 4, 3.5);
+    traveler.add(travelerLight);
+
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = new Float32Array(420 * 3);
+    for (let i = 0; i < 420; i++) {
+      starPositions[i * 3] = (Math.random() - .5) * 46;
+      starPositions[i * 3 + 1] = 2 + Math.random() * 13;
+      starPositions[i * 3 + 2] = (Math.random() - .5) * 30;
+    }
+    starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: '#d8d3ff', size: .055, transparent: true, opacity: .78, sizeAttenuation: true }));
+    scene.add(stars);
 
     // Create legible, self-contained labels without loading remote fonts or images.
     function makeLabel(text: string) {
@@ -187,7 +210,18 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const clock = new THREE.Clock();
     let frame = 0;
     const render = () => {
-      const time = clock.getElapsedTime();
+      const delta = clock.getDelta();
+      const time = clock.elapsedTime;
+      const focusStop = STOPS.find((stop) => stop.id === selectedRef.current) || STOPS[0];
+      focusTarget.set(focusStop.position[0], 0, focusStop.position[2]);
+      target.lerp(focusTarget, .025);
+      updateCamera();
+      const destination = markerById[focusStop.id].position;
+      traveler.position.x = THREE.MathUtils.damp(traveler.position.x, destination.x, 2.2, delta);
+      traveler.position.z = THREE.MathUtils.damp(traveler.position.z, destination.z, 2.2, delta);
+      traveler.position.y = .82 + Math.sin(time * 2.5) * .09;
+      traveler.rotation.y = time * .6;
+      islands.forEach(({ pad, baseY, phase }) => { pad.position.y = baseY + Math.sin(time * 1.1 + phase) * .045; });
       STOPS.forEach((stop, index) => {
         const marker = markerById[stop.id];
         const isSelected = stop.id === selectedRef.current;
@@ -231,7 +265,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   return (
     <section className="maze-game career-world" aria-label="3D career journey explorer">
       <header className="maze-header">
-        <div><p className="maze-eyebrow">CAREER WORLD / INTERACTIVE TIMELINE</p><h2>Explore my journey</h2><p className="maze-description">Click a glowing milestone to explore roles and projects.</p></div>
+        <div><p className="maze-eyebrow">CAREER ADVENTURE / INTERACTIVE WORLD</p><h2>Explore my journey</h2><p className="maze-description">Travel between career milestones and uncover the projects along the way.</p></div>
         <button className="maze-exit" onClick={onExit} type="button">Exit world <span>ESC</span></button>
       </header>
       {graphicsError ? <div className="career-error">{graphicsError}</div> : <div className="maze-stage career-stage" ref={mountRef} role="img" aria-label="Interactive 3D career journey timeline. Click milestones or use left and right arrow keys." />}
