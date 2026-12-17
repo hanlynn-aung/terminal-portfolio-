@@ -15,6 +15,7 @@ interface InputProps {
   setHistory: (value: string) => void;
   setLastCommandIndex: React.Dispatch<React.SetStateAction<number>>;
   clearHistory: () => void;
+  onGameLaunch?: () => void;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -27,6 +28,7 @@ export const Input: React.FC<InputProps> = ({
   setHistory,
   setLastCommandIndex,
   clearHistory,
+  onGameLaunch,
 }) => {
   const onSubmit = async (event: React.KeyboardEvent<HTMLInputElement>) => {
     const commands: string[] = history
@@ -53,7 +55,7 @@ export const Input: React.FC<InputProps> = ({
     if (event.key === 'Enter' || event.code === '13') {
       event.preventDefault();
       setLastCommandIndex(0);
-      await shell(command, setHistory, clearHistory, setCommand);
+      await shell(command, setHistory, clearHistory, setCommand, onGameLaunch);
       containerRef.current?.scrollTo(0, containerRef.current.scrollHeight);
     }
 

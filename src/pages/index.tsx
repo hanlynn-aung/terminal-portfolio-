@@ -98,7 +98,7 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
         </div>
         {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
         <div ref={containerRef} className="overflow-y-auto h-full overflow-x-hidden terminal-content">
-          <History history={history} onLaunchGame={openGame} />
+          <History history={history} />
           {history.length === 1 && (
             <div className="quick-start" aria-label="Quick start commands">
               <span className="quick-start-label">QUICK START</span>
@@ -127,6 +127,7 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
             setHistory={setHistory}
             setLastCommandIndex={setLastCommandIndex}
             clearHistory={clearHistory}
+            onGameLaunch={openGame}
           />
         </div>
       </div>

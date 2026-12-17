@@ -40,7 +40,7 @@ Type 'game' to explore the 3D career journey.
 };
 
 export const game = async (args: string[]): Promise<string> => {
-  return '<span data-launch-game="true">Opening the 3D career journey... Click milestones to explore roles and projects. Drag to orbit, scroll to zoom, or use ← → to browse. Press Escape to return.</span>';
+  return 'Starting your career adventure. Drive with WASD or arrow keys, hold Shift to boost, and visit the glowing milestones. Press Escape to return to the terminal.';
 };
 
 // Redirection

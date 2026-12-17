@@ -2,15 +2,7 @@ import React from 'react';
 import { History as HistoryInterface } from './interface';
 import { Ps1 } from '../Ps1';
 
-const GameLaunchNotice: React.FC<{ onLaunch: () => void }> = ({ onLaunch }) => {
-  React.useEffect(() => { onLaunch(); }, [onLaunch]);
-  return null;
-};
-
-export const History: React.FC<{ history: Array<HistoryInterface>; onLaunchGame?: () => void }> = ({
-  history,
-  onLaunchGame,
-}) => {
+export const History: React.FC<{ history: Array<HistoryInterface> }> = ({ history }) => {
   return (
     <>
       {history.map((entry: HistoryInterface, index: number) => (
@@ -27,9 +19,6 @@ export const History: React.FC<{ history: Array<HistoryInterface>; onLaunchGame?
             style={{ lineHeight: 'normal' }}
             dangerouslySetInnerHTML={{ __html: entry.output }}
           />
-          {onLaunchGame && entry.output.includes('data-launch-game') && (
-            <GameLaunchNotice onLaunch={onLaunchGame} />
-          )}
         </div>
       ))}
     </>
