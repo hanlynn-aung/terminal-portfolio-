@@ -107,6 +107,7 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
             <div className="quick-start" aria-label="Quick start commands">
               <span className="quick-start-label">QUICK START</span>
               {[
+                ['game', 'Career Adventure'],
                 ['about', 'About me'],
                 ['jobprojects', 'Projects'],
                 ['impact', 'Impact'],
@@ -115,6 +116,7 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
               ].map(([value, label]) => (
                 <button key={value} type="button" className="command-chip" onClick={() => {
                   setCommand(value);
+                  if (value === 'game') openGame();
                   inputRef.current?.focus();
                 }}>{label}<span>$ {value}</span></button>
               ))}
