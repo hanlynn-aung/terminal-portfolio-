@@ -96,7 +96,11 @@ const IndexPage: React.FC<IndexPageProps> = ({ inputRef }) => {
           <span className="terminal-title">{config.name} <span>· Java Backend Engineer</span></span>
           <a className="terminal-cv-link" href={config.cv_url} target="_blank" rel="noreferrer">Open CV ↗</a>
         </div>
-        {gameOpen && <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />}
+        {gameOpen && (
+          <div className="career-overlay" role="dialog" aria-modal="true" aria-label="Career adventure">
+            <NeonMaze onExit={() => { setGameOpen(false); inputRef.current?.focus(); }} />
+          </div>
+        )}
         <div ref={containerRef} className="overflow-y-auto h-full overflow-x-hidden terminal-content">
           <History history={history} />
           {history.length === 1 && (
