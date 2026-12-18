@@ -131,6 +131,14 @@ body > div:first-child,
 .career-stage:active { cursor: grabbing; }
 .career-stage canvas { display: block; width: 100%; height: 100%; }
 .career-world-controls { display: flex; align-items: center; gap: 16px; padding: 9px 2px; color: #99a6bd; font: 10px 'Hack', monospace; }
+.career-feature-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 2px 8px; color: #aeb9ca; font: 10px 'Hack', monospace; }
+.career-feature-controls button, .career-feature-controls select { padding: 6px 9px; color: #e5eaf3; background: rgba(18,27,43,.88); border: 1px solid rgba(156,177,206,.24); border-radius: 6px; cursor: pointer; font: inherit; }
+.career-feature-controls button[aria-pressed="true"] { color: #ffe19a; border-color: rgba(255,225,154,.55); }
+.career-feature-controls kbd { margin-left: 5px; color: #8391a7; font: inherit; }
+.career-feature-controls label { display: inline-flex; align-items: center; gap: 6px; }
+.career-skill-count { margin-left: auto; color: #f4d36c; }
+.career-toast, .career-photo-badge { width: fit-content; margin: 0 auto 7px; padding: 6px 11px; color: #ffeaa9; background: rgba(26,31,48,.92); border: 1px solid rgba(255,215,112,.4); border-radius: 999px; font: 10px 'Hack', monospace; }
+.career-photo-badge { color: #b9f4ec; border-color: rgba(112,240,218,.4); }
 .career-world-controls > span { display: inline-flex; align-items: center; gap: 6px; }
 .career-world-controls small { margin-left: auto; color: #77849a; font: 9px 'Hack', monospace; }
 .career-dot { width: 8px; height: 8px; border-radius: 50%; }
