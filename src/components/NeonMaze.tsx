@@ -36,6 +36,8 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [weather, setWeather] = React.useState<'clear' | 'rain' | 'leaves'>('clear');
   const [toast, setToast] = React.useState('');
   const [landmarkFocus, setLandmarkFocus] = React.useState(false);
+  const [rocketExploring, setRocketExploring] = React.useState(false);
+  const [rocketLaunched, setRocketLaunched] = React.useState(false);
   const [photoOrbit, setPhotoOrbit] = React.useState(true);
   const [studioBackdrop, setStudioBackdrop] = React.useState(true);
   const [photoZoom, setPhotoZoom] = React.useState(100);
@@ -45,6 +47,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const weatherRef = React.useRef<'clear' | 'rain' | 'leaves'>('clear');
   const collectedRef = React.useRef(new Set<string>());
   const landmarkFocusRef = React.useRef(false);
+  const rocketLaunchedRef = React.useRef(false);
   const photoOrbitRef = React.useRef(true);
   const studioBackdropRef = React.useRef(true);
   const photoZoomRef = React.useRef(100);
@@ -84,6 +87,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   React.useEffect(() => { photoModeRef.current = photoMode; }, [photoMode]);
   React.useEffect(() => { weatherRef.current = weather; }, [weather]);
   React.useEffect(() => { landmarkFocusRef.current = landmarkFocus; }, [landmarkFocus]);
+  React.useEffect(() => { rocketLaunchedRef.current = rocketLaunched; }, [rocketLaunched]);
   React.useEffect(() => { photoOrbitRef.current = photoOrbit; }, [photoOrbit]);
   React.useEffect(() => { studioBackdropRef.current = studioBackdrop; }, [studioBackdrop]);
   React.useEffect(() => { photoZoomRef.current = photoZoom; }, [photoZoom]);
@@ -117,8 +121,8 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     mount.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#a9ddf5');
-    scene.fog = new THREE.Fog('#a9ddf5', 20, 48);
+    scene.background = new THREE.Color('#070b18');
+    scene.fog = new THREE.Fog('#070b18', 25, 58);
     const camera = new THREE.PerspectiveCamera(44, mount.clientWidth / mount.clientHeight, .1, 100);
     const target = new THREE.Vector3(.5, 0, 0);
     const focusTarget = new THREE.Vector3(...STOPS[0].position);
@@ -133,80 +137,84 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       camera.lookAt(target);
     };
     updateCamera();
-    scene.add(new THREE.HemisphereLight('#f1fbff', '#59734d', 2.1));
-    const key = new THREE.DirectionalLight('#fff1c8', 3.1);
+    scene.add(new THREE.HemisphereLight('#c9dcff', '#15142b', 1.7));
+    const key = new THREE.DirectionalLight('#d9e7ff', 2.6);
     key.position.set(-5, 10, 6);
     scene.add(key);
-    const ambientMint = new THREE.PointLight('#42ffd2', 10, 22);
+    const ambientMint = new THREE.PointLight('#4c75ff', 8, 24);
     ambientMint.position.set(8, 3, 0);
     scene.add(ambientMint);
-    const skyColors = { day: new THREE.Color('#a9ddf5'), night: new THREE.Color('#101a35') };
+    const skyColors = { day: new THREE.Color('#08091c'), night: new THREE.Color('#02030a') };
     const hemi = scene.children.find((child: any) => child.isHemisphereLight);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), new THREE.MeshStandardMaterial({ color: '#79ba68', roughness: 1, metalness: 0 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), new THREE.MeshStandardMaterial({ color: '#101527', roughness: .72, metalness: .32, emissive: '#11112b', emissiveIntensity: .25 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(.5, -.28, 0);
     scene.add(floor);
-    // Low-poly trees and boulders make the timeline feel like a tiny driving diorama.
+    // Distant planets and asteroids frame the route as a deep-space journey.
     const scenery = new THREE.Group();
-    const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#78533d', flatShading: true });
-    const leafMaterials = ['#3c9c65', '#58ad68', '#83c96f'].map((color) => new THREE.MeshStandardMaterial({ color, flatShading: true }));
-    const rockMaterial = new THREE.MeshStandardMaterial({ color: '#8997a4', flatShading: true, roughness: 1 });
-    for (let i = 0; i < 38; i++) {
-      const x = -10 + (i * 5.7) % 21;
-      const z = (i % 2 ? -1 : 1) * (3.1 + (i * 1.37) % 4.8);
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.12, .2, .8, 5), trunkMaterial);
-      trunk.position.y = .35;
-      tree.add(trunk);
-      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(.65 + (i % 3) * .12, 0), leafMaterials[i % leafMaterials.length]);
-      crown.position.y = 1.1;
-      tree.add(crown);
-      tree.position.set(x, -.25, z);
-      scenery.add(tree);
-      if (i % 2 === 0) {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.35 + (i % 4) * .08, 0), rockMaterial);
-        rock.position.set(x + (i % 3) * .5, -.05, z * .82);
-        scenery.add(rock);
-      }
+    const asteroidMaterials=['#46516d','#59617a','#383f5c'].map(color=>new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true}));
+    for(let i=0;i<24;i++){
+      const asteroid=new THREE.Mesh(new THREE.DodecahedronGeometry(.25+(i%4)*.12,1),asteroidMaterials[i%asteroidMaterials.length]);
+      asteroid.position.set(-11+(i*4.9)%23,1+(i%4)*.85,(i%2?-1:1)*(5+(i*1.7)%4));
+      asteroid.rotation.set(i*.31,i*.47,i*.22);
+      scenery.add(asteroid);
     }
+    const planetSpecs: [number,number,number,number,string][]=[[-8,4,-12,2.1,'#72529c'],[2.5,6,-17,2.8,'#426a9b'],[10,3.2,-10,1.35,'#a4617f']];
+    planetSpecs.forEach(([x,y,z,r,color],index)=>{
+      const planet=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),new THREE.MeshStandardMaterial({color,roughness:.92,metalness:.03,emissive:color,emissiveIntensity:.12}));
+      planet.position.set(x,y,z); scenery.add(planet);
+      const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(r*1.06,32,24),new THREE.MeshBasicMaterial({color:index===1?'#76bfff':'#bd8aff',transparent:true,opacity:.09,side:THREE.BackSide,depthWrite:false}));
+      atmosphere.position.copy(planet.position); scenery.add(atmosphere);
+      if(index!==2){const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.35,.035,6,64),new THREE.MeshBasicMaterial({color:index===0?'#c4a2ff':'#9dd8ff',transparent:true,opacity:.42}));ring.position.copy(planet.position);ring.rotation.set(.9,.2,.25);scenery.add(ring);}
+    });
     scene.add(scenery);
 
-    // Small project landmarks add a distinct scene at each featured project stop.
+    // Each featured project is represented by its own small, orbiting planet.
     const projectLandmarks: any[] = [];
     const buildLandmark = (stopId: string, kind: string) => {
       const stop = STOPS.find((item) => item.id === stopId)!;
-      const landmark = new THREE.Group();
-      const wall = new THREE.MeshStandardMaterial({ color: '#f2e4c8', flatShading: true });
-      const roof = new THREE.MeshStandardMaterial({ color: kind === 'bank' ? '#267aa1' : '#d87b51', flatShading: true });
-      if (kind === 'bank') {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.25, .72, .72), wall); base.position.y = .36; landmark.add(base);
-        const top = new THREE.Mesh(new THREE.ConeGeometry(.92, .42, 4), roof); top.rotation.y = Math.PI / 4; top.position.y = .92; landmark.add(top);
-        for (let i = -1; i <= 1; i++) { const col = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .48, 8), new THREE.MeshStandardMaterial({color:'#fff1cd'})); col.position.set(i*.31,.32,-.39); landmark.add(col); }
-        const sign = new THREE.Mesh(new THREE.BoxGeometry(.26,.26,.05), new THREE.MeshStandardMaterial({color:'#f5c955',flatShading:true})); sign.position.set(.87,.75,0); landmark.add(sign);
-      } else if (kind === 'rewards') {
-        const kiosk = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.1, .58), new THREE.MeshStandardMaterial({color:'#e4a44e',flatShading:true})); kiosk.position.y=.55; landmark.add(kiosk);
-        const screen = new THREE.Mesh(new THREE.BoxGeometry(.48,.32,.04), new THREE.MeshStandardMaterial({color:'#63c8bc',emissive:'#1c716a',emissiveIntensity:.5})); screen.position.set(0,.73,-.31); landmark.add(screen);
-        const canopy = new THREE.Mesh(new THREE.ConeGeometry(.64,.35,5),roof); canopy.position.y=1.28; landmark.add(canopy);
-        const coin = new THREE.Mesh(new THREE.TorusGeometry(.18,.055,6,16),new THREE.MeshStandardMaterial({color:'#ffda66',emissive:'#9e681b',emissiveIntensity:.5})); coin.position.set(.56,.62,0); landmark.add(coin);
-      } else if (kind === 'merchant') {
-        const booth = new THREE.Mesh(new THREE.BoxGeometry(1.05,.78,.7),new THREE.MeshStandardMaterial({color:'#d6ecdf',flatShading:true})); booth.position.y=.39; landmark.add(booth);
-        const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.25,.16,.88),roof); canopy.position.y=.92; landmark.add(canopy);
-        const counter = new THREE.Mesh(new THREE.BoxGeometry(.95,.12,.22),new THREE.MeshStandardMaterial({color:'#8b6147'})); counter.position.set(0,.42,-.42); landmark.add(counter);
-      } else {
-        const tank = new THREE.Mesh(new THREE.CylinderGeometry(.36,.42,.9,8),new THREE.MeshStandardMaterial({color:'#d6c487',flatShading:true})); tank.position.y=.45; landmark.add(tank);
-        const top = new THREE.Mesh(new THREE.ConeGeometry(.4,.32,8),roof); top.position.y=1.04; landmark.add(top);
-        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.55,6),new THREE.MeshStandardMaterial({color:'#557e88'})); pipe.rotation.z=Math.PI/2; pipe.position.set(.42,.3,0); landmark.add(pipe);
-      }
-      landmark.position.set(stop.position[0] + .95, -.25, stop.position[2] + (stop.position[2] > 0 ? .55 : -.55));
-      scene.add(landmark);
-      projectLandmarks.push({ group: landmark, phase: projectLandmarks.length * .8 });
+      const planet = new THREE.Group();
+      const palettes: Record<string, {surface:string; glow:string; ring:string}> = {
+        bank:{surface:'#416ca8',glow:'#65b9f4',ring:'#a7d9ff'}, rewards:{surface:'#7953a2',glow:'#bc8cf5',ring:'#eed2ff'},
+        merchant:{surface:'#347e75',glow:'#6ce0c7',ring:'#b0f6e5'}, farm:{surface:'#aa7948',glow:'#edba70',ring:'#ffe0a4'},
+      };
+      const palette=palettes[kind]||{surface:'#8b4c61',glow:'#f28da8',ring:'#ffd0d9'};
+      const globe=new THREE.Mesh(new THREE.SphereGeometry(.48,32,24),new THREE.MeshStandardMaterial({color:palette.surface,roughness:.76,metalness:.12,emissive:palette.surface,emissiveIntensity:.13}));
+      planet.add(globe);
+      const atmosphere=new THREE.Mesh(new THREE.SphereGeometry(.53,32,24),new THREE.MeshBasicMaterial({color:palette.glow,transparent:true,opacity:.1,side:THREE.BackSide,depthWrite:false})); planet.add(atmosphere);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.022,6,48),new THREE.MeshBasicMaterial({color:palette.ring,transparent:true,opacity:.78})); ring.rotation.set(.92,.18,.24); planet.add(ring);
+      const moon=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),new THREE.MeshStandardMaterial({color:'#c9d4e4',roughness:.8,emissive:'#34455b',emissiveIntensity:.2})); moon.position.set(.68,.28,0); planet.add(moon);
+      const orbit=new THREE.Mesh(new THREE.TorusGeometry(.7,.008,4,40),new THREE.MeshBasicMaterial({color:palette.glow,transparent:true,opacity:.45})); orbit.rotation.x=Math.PI/2; planet.add(orbit);
+      const light=new THREE.PointLight(palette.glow,.65,2.4); planet.add(light);
+      planet.position.set(stop.position[0]+1.1,.7,stop.position[2]+(stop.position[2]>0?.65:-.65));
+      scene.add(planet);
+      projectLandmarks.push({group:planet,phase:projectLandmarks.length*.8,moon});
     };
     buildLandmark('agency', 'bank');
     buildLandmark('loyalty', 'rewards');
     buildLandmark('merchant', 'merchant');
     buildLandmark('egov', 'farm');
-    buildLandmark('disputes', 'bank');
+    buildLandmark('disputes', 'disputes');
+
+    // An original explorer rocket gives visitors a second vehicle to discover.
+    const rocket = new THREE.Group();
+    const rocketHull = new THREE.MeshStandardMaterial({color:'#dce6ef',metalness:.68,roughness:.25});
+    const rocketAccent = new THREE.MeshStandardMaterial({color:'#5ab7dc',metalness:.48,roughness:.26,emissive:'#17536e',emissiveIntensity:.3});
+    const rocketCore = new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,1.35,20),rocketHull); rocketCore.position.y=1.12; rocket.add(rocketCore);
+    const rocketNose = new THREE.Mesh(new THREE.ConeGeometry(.22,.62,20),new THREE.MeshStandardMaterial({color:'#e0a85f',metalness:.38,roughness:.3})); rocketNose.position.y=2.105; rocket.add(rocketNose);
+    const rocketBand = new THREE.Mesh(new THREE.CylinderGeometry(.285,.285,.12,20),rocketAccent); rocketBand.position.y=1.22; rocket.add(rocketBand);
+    const portholeFrame = new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,24),rocketAccent); portholeFrame.position.set(0,1.52,-.23); rocket.add(portholeFrame);
+    const porthole = new THREE.Mesh(new THREE.CircleGeometry(.085,24),new THREE.MeshBasicMaterial({color:'#8ae2fa'})); porthole.position.set(0,1.52,-.255); rocket.add(porthole);
+    [-1,1].forEach((side)=>{
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(.07,.55,.43),rocketAccent); fin.position.set(side*.29,.48,.05); fin.rotation.z=side*-.25; rocket.add(fin);
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(.15,.23,.3,12),new THREE.MeshStandardMaterial({color:'#485b72',metalness:.78,roughness:.3})); bell.position.set(side*.13,.35,0); rocket.add(bell);
+    });
+    const rocketFlameOuter=new THREE.Mesh(new THREE.ConeGeometry(.24,.9,12),new THREE.MeshBasicMaterial({color:'#ff733b',transparent:true,opacity:.9})); rocketFlameOuter.rotation.x=Math.PI; rocketFlameOuter.position.y=.04; rocket.add(rocketFlameOuter);
+    const rocketFlameInner=new THREE.Mesh(new THREE.ConeGeometry(.12,.62,12),new THREE.MeshBasicMaterial({color:'#fff0a0',transparent:true,opacity:.96})); rocketFlameInner.rotation.x=Math.PI; rocketFlameInner.position.y=.1; rocket.add(rocketFlameInner);
+    const launchRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.035,8,48),new THREE.MeshBasicMaterial({color:'#68d7f2',transparent:true,opacity:.75})); launchRing.rotation.x=Math.PI/2; launchRing.position.y=.04; rocket.add(launchRing);
+    rocket.position.set(-7,-.25,2.65); rocket.userData.rocket=true; scene.add(rocket);
+    const rocketLight=new THREE.PointLight('#64d9ff',1.7,5); rocketLight.position.set(-7,.25,2.65); scene.add(rocketLight);
 
     // A broad, drivable ribbon winds through each career chapter.
     const routePoints = STOPS.map((stop) => new THREE.Vector3(stop.position[0], -.12, stop.position[2]));
@@ -227,9 +235,9 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(roadVertices, 3));
     roadGeometry.setIndex(roadIndices);
     roadGeometry.computeVertexNormals();
-    const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({ color: '#171b31', emissive: '#17133a', emissiveIntensity: .8, roughness: .5, metalness: .25, side: THREE.DoubleSide }));
+    const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({ color: '#222943', emissive: '#24204c', emissiveIntensity: .52, roughness: .44, metalness: .42, side: THREE.DoubleSide }));
     scene.add(road);
-    const route = new THREE.Mesh(new THREE.TubeGeometry(routeCurve, 220, .035, 6, false), new THREE.MeshBasicMaterial({ color: '#f5d56e' }));
+    const route = new THREE.Mesh(new THREE.TubeGeometry(routeCurve, 220, .035, 6, false), new THREE.MeshBasicMaterial({ color: '#8edbff' }));
     route.position.y = -.08;
     scene.add(route);
 
@@ -272,15 +280,18 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const traveler = new THREE.Group();
     const suspension = new THREE.Group();
     traveler.add(suspension);
-    const bodyMaterial = new THREE.MeshStandardMaterial({ color: '#ef6252', roughness: .62, flatShading: true });
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(.9, .28, 1.55), bodyMaterial);
-    chassis.position.y = .34;
+    const bodyMaterial = new THREE.MeshStandardMaterial({ color: '#aab9ca', roughness: .28, metalness: .82 });
+    const bodyShape = new THREE.Shape();
+    bodyShape.moveTo(-.43,.14); bodyShape.lineTo(.43,.14); bodyShape.quadraticCurveTo(.52,.15,.53,.27); bodyShape.lineTo(.48,.38); bodyShape.quadraticCurveTo(.42,.46,.3,.46); bodyShape.lineTo(-.3,.46); bodyShape.quadraticCurveTo(-.42,.45,-.48,.36); bodyShape.lineTo(-.53,.26); bodyShape.quadraticCurveTo(-.52,.15,-.43,.14);
+    const bodyGeometry = new THREE.ExtrudeGeometry(bodyShape,{depth:1.58,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.045,bevelThickness:.035,curveSegments:8});
+    bodyGeometry.translate(0,0,-.79);
+    const chassis = new THREE.Mesh(bodyGeometry,bodyMaterial);
     suspension.add(chassis);
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(.78, .15, .55), bodyMaterial);
-    hood.position.set(0, .49, -.45);
-    suspension.add(hood);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(.62, .35, .72), new THREE.MeshStandardMaterial({ color: '#d8f4ed', roughness: .35, flatShading: true }));
-    cabin.position.set(0, .61, .12);
+    const cabinShape = new THREE.Shape();
+    cabinShape.moveTo(-.36,.43); cabinShape.lineTo(-.27,.67); cabinShape.quadraticCurveTo(-.2,.79,-.08,.8); cabinShape.lineTo(.17,.79); cabinShape.quadraticCurveTo(.29,.76,.37,.46); cabinShape.lineTo(.34,.42); cabinShape.closePath();
+    const cabinGeometry = new THREE.ExtrudeGeometry(cabinShape,{depth:.76,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.02,curveSegments:8});
+    cabinGeometry.translate(0,0,-.35);
+    const cabin = new THREE.Mesh(cabinGeometry,new THREE.MeshStandardMaterial({color:'#263b51',metalness:.5,roughness:.18,transparent:true,opacity:.94}));
     suspension.add(cabin);
     // BMW-inspired front fascia: twin kidney grille, paired halo lamps, and roundel.
     const grilleFrameMaterial = new THREE.MeshStandardMaterial({ color: '#c9d4de', metalness: .78, roughness: .24 });
@@ -293,33 +304,33 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       inset.position.set(x,.36,-.812);
       suspension.add(inset);
     });
-    const bumper = new THREE.Mesh(new THREE.BoxGeometry(.88,.11,.16),new THREE.MeshStandardMaterial({color:'#d64e43',roughness:.52,flatShading:true}));
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(.88,.075,.13),new THREE.MeshStandardMaterial({color:'#8499ad',roughness:.28,metalness:.7}));
     bumper.position.set(0,.2,-.77);
     suspension.add(bumper);
-    const badgeBase = new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.025,24),new THREE.MeshStandardMaterial({color:'#dce4e9',metalness:.65,roughness:.25}));
-    badgeBase.rotation.x=Math.PI/2; badgeBase.position.set(0,.55,-.738); suspension.add(badgeBase);
+    const badgeBase = new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.02,24),new THREE.MeshStandardMaterial({color:'#dce4e9',metalness:.65,roughness:.25}));
+    badgeBase.rotation.x=Math.PI/2; badgeBase.position.set(0,.48,-.81); suspension.add(badgeBase);
     const badge = new THREE.Mesh(new THREE.CircleGeometry(.079,24),new THREE.MeshStandardMaterial({color:'#2374ad',metalness:.25,roughness:.35,side:THREE.DoubleSide}));
-    badge.position.set(0,.55,-.755); suspension.add(badge);
-    const badgeCross = new THREE.Mesh(new THREE.BoxGeometry(.012,.15,.01),new THREE.MeshBasicMaterial({color:'#f7f7f0'}));
-    badgeCross.position.set(0,.55,-.762); suspension.add(badgeCross);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(.58, .1, .22), new THREE.MeshStandardMaterial({ color: '#ffc86b', emissive: '#ff9b38', emissiveIntensity: 2.2, metalness: .3, roughness: .22 }));
-    nose.position.set(0, .3, -.52);
+    badge.scale.setScalar(.7); badge.position.set(0,.48,-.824); suspension.add(badge);
+    const badgeCross = new THREE.Mesh(new THREE.BoxGeometry(.01,.105,.01),new THREE.MeshBasicMaterial({color:'#f7f7f0'}));
+    badgeCross.position.set(0,.48,-.83); suspension.add(badgeCross);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(.58, .045, .16), new THREE.MeshStandardMaterial({ color: '#eaf5ff', emissive: '#bcdfff', emissiveIntensity: .8, metalness: .4, roughness: .2 }));
+    nose.position.set(0, .29, -.77);
     suspension.add(nose);
     const spoiler = new THREE.Group();
     spoiler.position.set(0, .48, .48);
     suspension.add(spoiler);
-    const spoilerWing = new THREE.Mesh(new THREE.BoxGeometry(.72, .055, .16), new THREE.MeshStandardMaterial({ color: '#b7a5ff', emissive: '#634bff', emissiveIntensity: 1.4, metalness: .55, roughness: .22 }));
-    spoilerWing.position.y = .18;
+    const spoilerWing = new THREE.Mesh(new THREE.BoxGeometry(.7, .035, .1), new THREE.MeshStandardMaterial({ color: '#8398ae', metalness: .75, roughness: .24 }));
+    spoilerWing.position.y = .04;
     spoiler.add(spoilerWing);
     [-.24, .24].forEach((x) => {
-      const support = new THREE.Mesh(new THREE.BoxGeometry(.035, .2, .04), spoilerWing.material);
-      support.position.set(x, .08, 0);
+      const support = new THREE.Mesh(new THREE.BoxGeometry(.025, .09, .025), spoilerWing.material);
+      support.position.set(x, -.02, 0);
       spoiler.add(support);
     });
-    const wheelGeometry = new THREE.CylinderGeometry(.2, .2, .16, 10);
-    const wheelMaterial = new THREE.MeshStandardMaterial({ color: '#303944', roughness: .85, flatShading: true });
+    const wheelGeometry = new THREE.CylinderGeometry(.205, .205, .17, 24);
+    const wheelMaterial = new THREE.MeshStandardMaterial({ color: '#151b24', roughness: .72, metalness: .12 });
     const wheels: any[] = [];
-    [[-.36, .16, -.34], [.36, .16, -.34], [-.36, .16, .34], [.36, .16, .34]].forEach(([x, y, z]) => {
+    [[-.46, .19, -.48], [.46, .19, -.48], [-.46, .19, .48], [.46, .19, .48]].forEach(([x, y, z]) => {
       const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
       wheel.rotation.z = Math.PI / 2;
       wheel.position.set(x, y, z);
@@ -371,8 +382,22 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       starPositions[i * 3 + 2] = (Math.random() - .5) * 30;
     }
     starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
-    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: '#d8d3ff', size: .055, transparent: true, opacity: .78, sizeAttenuation: true }));
+    const starMaterial = new THREE.PointsMaterial({ color: '#e1e7ff', size: .075, transparent: true, opacity: .84, sizeAttenuation: true });
+    const stars = new THREE.Points(starGeometry, starMaterial);
     scene.add(stars);
+    const nebulae: any[]=[];
+    const makeNebula=(color:string,x:number,y:number,z:number,sx:number,sy:number)=>{
+      const canvas=document.createElement('canvas'); canvas.width=canvas.height=256;
+      const ctx=canvas.getContext('2d')!;
+      const gradient=ctx.createRadialGradient(128,128,8,128,128,126);
+      gradient.addColorStop(0,`${color}66`); gradient.addColorStop(.35,`${color}33`); gradient.addColorStop(1,`${color}00`);
+      ctx.fillStyle=gradient; ctx.fillRect(0,0,256,256);
+      const texture=new THREE.CanvasTexture(canvas);
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,color:'#ffffff',transparent:true,opacity:.72,depthWrite:false,blending:THREE.AdditiveBlending}));
+      sprite.position.set(x,y,z); sprite.scale.set(sx,sy,1); scene.add(sprite); nebulae.push(sprite);
+    };
+    makeNebula('#7046cc',-5,3,-7,14,8);
+    makeNebula('#287db8',6,5,-13,16,9);
 
     // Collectible skill tokens are arranged safely beside the road.
     const skillNames = ['JAVA', 'SPRING', 'MYSQL', 'ORACLE', 'POSTGRES', 'MONGO', 'REDIS', 'AWS'];
@@ -433,7 +458,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     let dragX: number | null = null;
     let orbitDrag = false;
     let photoAngle = (18 * Math.PI) / 180;
-    const hitObjects = [...hitTargets, ...skillTokens];
+    const hitObjects = [...hitTargets, ...skillTokens, rocket];
     const onPointerDown = (event: PointerEvent) => { dragX = event.clientX; renderer.domElement.setPointerCapture(event.pointerId); };
     const onPointerMove = (event: PointerEvent) => {
       if (dragX === null || event.buttons !== 1) return;
@@ -455,10 +480,14 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         raycaster.setFromCamera(pointer, camera);
         const targetHit = raycaster.intersectObjects(hitObjects, true)[0]?.object;
         let hit = targetHit;
-        while (hit && !hit.userData.stopId && !hit.userData.skill) hit = hit.parent;
+        while (hit && !hit.userData.stopId && !hit.userData.skill && !hit.userData.rocket) hit = hit.parent;
         if (hit?.userData.stopId) {
           selectedRef.current = hit.userData.stopId;
           setSelectedId(hit.userData.stopId);
+          setRocketExploring(false);
+        } else if (hit?.userData.rocket) {
+          setRocketExploring(true);
+          showToast('Explorer rocket selected');
         } else if (hit?.userData.skill && !collectedRef.current.has(hit.userData.skill)) {
           collectedRef.current.add(hit.userData.skill);
           setCollectedSkills(Array.from(collectedRef.current));
@@ -513,12 +542,12 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       travelerLight.intensity = 1.8 + (Math.sin(time * 5) + 1) * .55 + (keys.has('shift') ? 2 : 0);
       const braking=!photo && (reverse || (keys.has(' ') && Math.abs(carSpeed)>.35));
       exhausts.forEach(({outerFlame,innerFlame},index)=>{
-        const boostFlame=!photo && keys.has('shift') && throttle;
+        const boostFlame=!photo && (keys.has('shift') || (throttle && carSpeed > 1.4));
         outerFlame.visible=boostFlame; innerFlame.visible=boostFlame;
         if(boostFlame){
-          const flicker=.78+Math.sin(time*36+index*2)*.2;
+          const flicker=1.08+Math.sin(time*36+index*2)*.24;
           outerFlame.scale.setScalar(flicker);
-          innerFlame.scale.setScalar(.82+Math.sin(time*48+index)*.18);
+          innerFlame.scale.setScalar(1+Math.sin(time*48+index)*.24);
         }
       });
       for(let i=0;i<smokeCount;i++){
@@ -571,15 +600,32 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           }
         }
       });
-      projectLandmarks.forEach(({group,phase})=>{ group.rotation.y=Math.sin(time*.35+phase)*.06; });
+      projectLandmarks.forEach(({group,phase,moon})=>{
+        group.rotation.y=Math.sin(time*.35+phase)*.06;
+        moon.position.set(Math.cos(time*.65+phase)*.68,.28+Math.sin(time*.65+phase)*.16,Math.sin(time*.65+phase)*.68);
+      });
+      const launched=rocketLaunchedRef.current;
+      rocket.position.y=launched?1.15+Math.sin(time*1.7)*.38:-.25+Math.sin(time*1.4)*.055;
+      rocket.position.x=launched?-7+Math.cos(time*.32)*1.35:-7;
+      rocket.position.z=launched?2.65+Math.sin(time*.32)*1.35:2.65;
+      rocket.rotation.y=launched?Math.sin(time*.32)*.35:Math.sin(time*.28)*.12;
+      rocket.rotation.z=launched?Math.sin(time*1.4)*.06:0;
+      rocketLight.position.set(rocket.position.x,rocket.position.y+.25,rocket.position.z);
+      rocketFlameOuter.visible=launched;
+      rocketFlameInner.visible=launched;
+      rocketFlameOuter.scale.setScalar(.76+Math.sin(time*19)*.16);
+      rocketFlameInner.scale.setScalar(.8+Math.sin(time*25+1)*.18);
+      rocketLight.intensity=launched?3+Math.sin(time*16)*.7:.35;
       const isNight=nightModeRef.current;
-      const targetSky=photo && studioBackdropRef.current ? new THREE.Color('#dce5ec') : isNight?skyColors.night:skyColors.day;
+      const targetSky=photo && studioBackdropRef.current ? new THREE.Color('#080b18') : isNight?skyColors.night:skyColors.day;
       scene.background.lerp(targetSky,.04);
       scene.fog.color.lerp(targetSky,.04);
       key.intensity=THREE.MathUtils.damp(key.intensity,isNight?.42:3.1,2,delta);
       ambientMint.intensity=THREE.MathUtils.damp(ambientMint.intensity,isNight?3.8:10,2,delta);
       if (hemi) hemi.intensity=THREE.MathUtils.damp(hemi.intensity,isNight?.65:2.1,2,delta);
-      stars.visible=isNight;
+      stars.visible=true;
+      starMaterial.opacity=THREE.MathUtils.damp(starMaterial.opacity,isNight?.98:.84,2,delta);
+      nebulae.forEach((cloud,index)=>{cloud.material.opacity=photo && studioBackdropRef.current ? .2 : (isNight ? .9 : .72)+Math.sin(time*.12+index)*.04;});
       const weatherMode=weatherRef.current;
       weatherParticles.visible=weatherMode!=='clear';
       weatherParticles.material=weatherMode==='leaves'?leafMaterial:rainMaterial;
@@ -633,15 +679,25 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   return (
     <section className="maze-game career-world" aria-label="3D career journey explorer">
       <header className="maze-header">
-        <div><p className="maze-eyebrow">CAREER ADVENTURE / INTERACTIVE WORLD</p><h2>Explore my journey</h2><p className="maze-description">Drive the neon road, visit each milestone, and uncover the projects along the way.</p></div>
+        <div><p className="maze-eyebrow">CAREER ADVENTURE / DEEP-SPACE EXPLORER</p><h2>Explore the universe</h2><p className="maze-description">Pilot between project planets, follow the orbital career route, and launch the explorer rocket.</p></div>
         <button className="maze-exit" onClick={onExit} type="button">Exit world <span>ESC</span></button>
       </header>
-      {graphicsError ? <div className="career-error">{graphicsError}</div> : <div className="maze-stage career-stage" ref={mountRef} role="img" aria-label="Interactive 3D career journey timeline. Click milestones or use left and right arrow keys." />}
+      {graphicsError ? <div className="career-error">{graphicsError}</div> : <div className="maze-stage career-stage" ref={mountRef} role="img" aria-label="Interactive deep-space career world. Click the rocket or career stations. Use driving controls to explore." />}
       <div className="career-world-controls"><span><i className="career-dot role-dot" /> Role</span><span><i className="career-dot project-dot" /> Project</span><small>{photoMode ? 'Photo mode · drag to orbit · scroll to zoom' : 'WASD / arrows drive · Shift boost · Drag to orbit · Scroll to zoom'}</small></div>
       <div className="career-feature-controls" aria-label="3D world features">
         <button type="button" aria-pressed={nightMode} onClick={() => setNightMode((value) => !value)}>{nightMode ? '☀ Day' : '☾ Night'} <kbd>N</kbd></button>
         <button type="button" aria-pressed={photoMode} onClick={() => setPhotoMode((value) => !value)}>{photoMode ? 'Exit photo' : 'Photo mode'} <kbd>P</kbd></button>
-        <label>Weather <select value={weather} onChange={(event) => { const next = event.target.value as 'clear' | 'rain' | 'leaves'; setWeather(next); weatherRef.current = next; showToast(next === 'clear' ? 'Weather cleared' : next === 'rain' ? 'Rain started' : 'Leaves are falling'); }}><option value="clear">Clear</option><option value="rain">Rain</option><option value="leaves">Falling leaves</option></select></label>
+        <button type="button" aria-pressed={rocketExploring} onClick={() => setRocketExploring(true)}>Explore rocket</button>
+        <div className="career-weather-picker" role="group" aria-label="Weather">
+          <span>Weather</span>
+          {(['clear', 'rain', 'leaves'] as const).map((mode) => (
+            <button key={mode} type="button" aria-pressed={weather === mode} onClick={() => {
+              weatherRef.current = mode;
+              setWeather(mode);
+              showToast(mode === 'clear' ? 'Weather cleared' : mode === 'rain' ? 'Rain started' : 'Leaves are falling');
+            }}>{mode === 'leaves' ? 'Leaves' : mode[0].toUpperCase() + mode.slice(1)}</button>
+          ))}
+        </div>
         <span className="career-skill-count" aria-live="polite">Skills {collectedSkills.length}/{8}</span>
       </div>
       {photoMode && <div className="photo-studio-controls" aria-label="Photo mode camera controls">
@@ -660,13 +716,18 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         <button type="button" className="drive-boost" aria-label="Boost" onPointerDown={(event) => { event.preventDefault(); pressControl('shift'); }} onPointerUp={() => releaseControl('shift')} onPointerLeave={() => releaseControl('shift')} onPointerCancel={() => releaseControl('shift')}>BOOST</button>
       </div>
       {photoMode && <div className="career-photo-badge" role="status">PHOTO MODE · drag to frame · driving paused</div>}
-      <article className="career-card" key={selected.id}>
+      {rocketExploring ? <article className="career-card rocket-explore-card">
+        <div className="career-card-top"><span className="career-type project-type">DEEP-SPACE EXPLORER</span><span className="career-date">MISSION READY</span></div>
+        <h3>Explore the universe</h3><p className="career-company">Your next stop: the stars</p>
+        <p className="career-summary">A compact explorer rocket is waiting at the launch ring. Each project is its own planet with a glowing orbital ring and companion moon. Launch the rocket, orbit the scene, and explore the starfield and nebulae.</p>
+        <div className="career-card-bottom"><span>STARFIELD · NEBULAE · ORBITAL STATIONS</span><nav className="rocket-actions"><button type="button" className="rocket-return" onClick={() => setRocketLaunched((value) => !value)}>{rocketLaunched ? 'Dock rocket' : 'Launch rocket'}</button><button type="button" className="rocket-return" onClick={() => setRocketExploring(false)}>Return to career route</button></nav></div>
+      </article> : <article className="career-card" key={selected.id}>
         <div className="career-card-top"><span className={selected.type === 'ROLE' ? 'career-type role-type' : 'career-type project-type'}>{selected.type === 'ROLE' ? 'CAREER MILESTONE' : 'FEATURED PROJECT'}</span><span className="career-date">{selected.date}</span></div>
         <h3>{selected.title}</h3><p className="career-company">{selected.company}</p><p className="career-summary">{selected.summary}</p>
         <div className="career-card-bottom"><span>{selected.skills}</span><nav aria-label="Career milestones">
           <button type="button" aria-label="Previous milestone" onClick={() => selectNext(-1)}>←</button><span>{STOPS.findIndex((stop) => stop.id === selected.id) + 1} / {STOPS.length}</span><button type="button" aria-label="Next milestone" onClick={() => selectNext(1)}>→</button>
         </nav></div>
-      </article>
+      </article>}
     </section>
   );
 };

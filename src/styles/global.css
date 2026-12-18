@@ -136,6 +136,13 @@ body > div:first-child,
 .career-feature-controls button[aria-pressed="true"] { color: #ffe19a; border-color: rgba(255,225,154,.55); }
 .career-feature-controls kbd { margin-left: 5px; color: #8391a7; font: inherit; }
 .career-feature-controls label { display: inline-flex; align-items: center; gap: 6px; }
+.career-weather-picker { display: inline-flex; align-items: center; gap: 4px; }
+.career-weather-picker > span { margin-right: 3px; color: #98a6b9; }
+.career-weather-picker button { padding: 6px 8px; color: #c2ccda; background: rgba(18,27,43,.72); border: 1px solid rgba(156,177,206,.18); border-radius: 5px; cursor: pointer; font: inherit; }
+.career-weather-picker button[aria-pressed="true"] { color: #f3f5f8; border-color: rgba(154,198,211,.58); background: rgba(93,143,158,.22); }
+.rocket-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.rocket-return { padding: 6px 10px; color: #d8e7f5; background: rgba(68,113,160,.16); border: 1px solid rgba(126,190,225,.32); border-radius: 6px; cursor: pointer; font: 9px 'Hack', monospace; }
+.rocket-return:hover { border-color: rgba(126,215,240,.72); color: #a9edff; }
 .career-skill-count { margin-left: auto; color: #f4d36c; }
 .career-toast, .career-photo-badge { width: fit-content; margin: 0 auto 7px; padding: 6px 11px; color: #ffeaa9; background: rgba(26,31,48,.92); border: 1px solid rgba(255,215,112,.4); border-radius: 999px; font: 10px 'Hack', monospace; }
 .career-photo-badge { color: #b9f4ec; border-color: rgba(112,240,218,.4); }
