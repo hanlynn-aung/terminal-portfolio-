@@ -79,8 +79,8 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     mount.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#080b16');
-    scene.fog = new THREE.Fog('#080b16', 18, 39);
+    scene.background = new THREE.Color('#a9ddf5');
+    scene.fog = new THREE.Fog('#a9ddf5', 20, 48);
     const camera = new THREE.PerspectiveCamera(44, mount.clientWidth / mount.clientHeight, .1, 100);
     const target = new THREE.Vector3(.5, 0, 0);
     const focusTarget = new THREE.Vector3(...STOPS[0].position);
@@ -89,27 +89,46 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     let carYaw = -Math.PI / 2;
     let carSpeed = 0;
     const updateCamera = () => {
-      camera.position.set(target.x + Math.sin(angle + carYaw) * 10.5 * zoom, 6.5 * zoom, target.z + Math.cos(angle + carYaw) * 13 * zoom);
+      camera.position.set(target.x + Math.sin(angle + carYaw) * 7.5 * zoom, 4.3 * zoom, target.z + Math.cos(angle + carYaw) * 9.5 * zoom);
       camera.lookAt(target);
     };
     updateCamera();
-    scene.add(new THREE.HemisphereLight('#c8d6ff', '#101426', 2));
-    const key = new THREE.DirectionalLight('#c2b9ff', 3.1);
+    scene.add(new THREE.HemisphereLight('#f1fbff', '#59734d', 2.1));
+    const key = new THREE.DirectionalLight('#fff1c8', 3.1);
     key.position.set(-5, 10, 6);
     scene.add(key);
     const ambientMint = new THREE.PointLight('#42ffd2', 10, 22);
     ambientMint.position.set(8, 3, 0);
     scene.add(ambientMint);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), new THREE.MeshStandardMaterial({ color: '#0d1222', roughness: .75, metalness: .2 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 20), new THREE.MeshStandardMaterial({ color: '#79ba68', roughness: 1, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(.5, -.28, 0);
     scene.add(floor);
-    const grid = new THREE.GridHelper(42, 42, '#475583', '#26314e');
-    grid.position.set(.5, -.25, 0);
-    const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
-    gridMats.forEach((material: any) => { material.transparent = true; material.opacity = .23; });
-    scene.add(grid);
+    // Low-poly trees and boulders make the timeline feel like a tiny driving diorama.
+    const scenery = new THREE.Group();
+    const trunkMaterial = new THREE.MeshStandardMaterial({ color: '#78533d', flatShading: true });
+    const leafMaterials = ['#3c9c65', '#58ad68', '#83c96f'].map((color) => new THREE.MeshStandardMaterial({ color, flatShading: true }));
+    const rockMaterial = new THREE.MeshStandardMaterial({ color: '#8997a4', flatShading: true, roughness: 1 });
+    for (let i = 0; i < 38; i++) {
+      const x = -10 + (i * 5.7) % 21;
+      const z = (i % 2 ? -1 : 1) * (3.1 + (i * 1.37) % 4.8);
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.12, .2, .8, 5), trunkMaterial);
+      trunk.position.y = .35;
+      tree.add(trunk);
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(.65 + (i % 3) * .12, 0), leafMaterials[i % leafMaterials.length]);
+      crown.position.y = 1.1;
+      tree.add(crown);
+      tree.position.set(x, -.25, z);
+      scenery.add(tree);
+      if (i % 2 === 0) {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.35 + (i % 4) * .08, 0), rockMaterial);
+        rock.position.set(x + (i % 3) * .5, -.05, z * .82);
+        scenery.add(rock);
+      }
+    }
+    scene.add(scenery);
 
     // A broad, drivable ribbon winds through each career chapter.
     const routePoints = STOPS.map((stop) => new THREE.Vector3(stop.position[0], -.12, stop.position[2]));
@@ -132,13 +151,13 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     roadGeometry.computeVertexNormals();
     const road = new THREE.Mesh(roadGeometry, new THREE.MeshStandardMaterial({ color: '#171b31', emissive: '#17133a', emissiveIntensity: .8, roughness: .5, metalness: .25, side: THREE.DoubleSide }));
     scene.add(road);
-    const route = new THREE.Mesh(new THREE.TubeGeometry(routeCurve, 220, .025, 6, false), new THREE.MeshBasicMaterial({ color: '#7865ff' }));
+    const route = new THREE.Mesh(new THREE.TubeGeometry(routeCurve, 220, .035, 6, false), new THREE.MeshBasicMaterial({ color: '#f5d56e' }));
     route.position.y = -.08;
     scene.add(route);
 
     const markerGeometry = new THREE.OctahedronGeometry(.43, 1);
-    const roleMaterial = new THREE.MeshStandardMaterial({ color: '#c5a8ff', emissive: '#754aff', emissiveIntensity: 1.7, metalness: .38, roughness: .22 });
-    const projectMaterial = new THREE.MeshStandardMaterial({ color: '#74ffe0', emissive: '#14d5b4', emissiveIntensity: 1.65, metalness: .32, roughness: .22 });
+    const roleMaterial = new THREE.MeshStandardMaterial({ color: '#f6c95d', emissive: '#b7781f', emissiveIntensity: .5, flatShading: true });
+    const projectMaterial = new THREE.MeshStandardMaterial({ color: '#f58f69', emissive: '#a84531', emissiveIntensity: .45, flatShading: true });
     const hitTargets: any[] = [];
     const markerById: Record<string, any> = {};
     const islands: any[] = [];
@@ -149,14 +168,14 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       markerById[stop.id] = marker;
       hitTargets.push(marker);
       scene.add(marker);
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .48, 8), new THREE.MeshStandardMaterial({ color: stop.type === 'ROLE' ? '#9a78ff' : '#4ae8d0', emissive: '#282352', emissiveIntensity: .7 }));
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, .48, 8), new THREE.MeshStandardMaterial({ color: stop.type === 'ROLE' ? '#bd8a35' : '#c06449', flatShading: true }));
       stem.position.set(stop.position[0], .04, stop.position[2]);
       scene.add(stem);
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(.64, .72, .12, 32), new THREE.MeshStandardMaterial({ color: '#171c30', emissive: stop.type === 'ROLE' ? '#291952' : '#102c31', emissiveIntensity: .7, metalness: .48, roughness: .32 }));
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(.64, .72, .12, 8), new THREE.MeshStandardMaterial({ color: stop.type === 'ROLE' ? '#e9bd59' : '#ee9872', roughness: .8, flatShading: true }));
       pad.position.set(stop.position[0], -.19, stop.position[2]);
       scene.add(pad);
       islands.push({ pad, baseY: -.19, phase: index * .8 });
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(.64, .025, 8, 40), new THREE.MeshBasicMaterial({ color: stop.type === 'ROLE' ? '#9b7aff' : '#55f3d4' }));
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(.64, .025, 6, 24), new THREE.MeshBasicMaterial({ color: stop.type === 'ROLE' ? '#fff1ac' : '#ffd2b8' }));
       halo.rotation.x = Math.PI / 2;
       halo.position.set(stop.position[0], -.11, stop.position[2]);
       scene.add(halo);
@@ -173,17 +192,34 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
     // Small neon roadster that the visitor drives through the timeline.
     const traveler = new THREE.Group();
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(.72, .22, 1.12), new THREE.MeshStandardMaterial({ color: '#765aff', emissive: '#3218b5', emissiveIntensity: 1.2, metalness: .48, roughness: .24 }));
-    chassis.position.y = .27;
-    traveler.add(chassis);
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(.48, .28, .48), new THREE.MeshStandardMaterial({ color: '#6ae9e4', emissive: '#1e8e9d', emissiveIntensity: .7, metalness: .5, roughness: .18 }));
-    cabin.position.set(0, .49, .12);
-    traveler.add(cabin);
+    const suspension = new THREE.Group();
+    traveler.add(suspension);
+    const bodyMaterial = new THREE.MeshStandardMaterial({ color: '#ef6252', roughness: .62, flatShading: true });
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(.9, .28, 1.55), bodyMaterial);
+    chassis.position.y = .34;
+    suspension.add(chassis);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(.78, .15, .55), bodyMaterial);
+    hood.position.set(0, .49, -.45);
+    suspension.add(hood);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(.62, .35, .72), new THREE.MeshStandardMaterial({ color: '#d8f4ed', roughness: .35, flatShading: true }));
+    cabin.position.set(0, .61, .12);
+    suspension.add(cabin);
     const nose = new THREE.Mesh(new THREE.BoxGeometry(.58, .1, .22), new THREE.MeshStandardMaterial({ color: '#ffc86b', emissive: '#ff9b38', emissiveIntensity: 2.2, metalness: .3, roughness: .22 }));
     nose.position.set(0, .3, -.52);
-    traveler.add(nose);
-    const wheelGeometry = new THREE.CylinderGeometry(.15, .15, .12, 16);
-    const wheelMaterial = new THREE.MeshStandardMaterial({ color: '#10131d', roughness: .8, metalness: .2 });
+    suspension.add(nose);
+    const spoiler = new THREE.Group();
+    spoiler.position.set(0, .48, .48);
+    suspension.add(spoiler);
+    const spoilerWing = new THREE.Mesh(new THREE.BoxGeometry(.72, .055, .16), new THREE.MeshStandardMaterial({ color: '#b7a5ff', emissive: '#634bff', emissiveIntensity: 1.4, metalness: .55, roughness: .22 }));
+    spoilerWing.position.y = .18;
+    spoiler.add(spoilerWing);
+    [-.24, .24].forEach((x) => {
+      const support = new THREE.Mesh(new THREE.BoxGeometry(.035, .2, .04), spoilerWing.material);
+      support.position.set(x, .08, 0);
+      spoiler.add(support);
+    });
+    const wheelGeometry = new THREE.CylinderGeometry(.2, .2, .16, 10);
+    const wheelMaterial = new THREE.MeshStandardMaterial({ color: '#303944', roughness: .85, flatShading: true });
     const wheels: any[] = [];
     [[-.36, .16, -.34], [.36, .16, -.34], [-.36, .16, .34], [.36, .16, .34]].forEach(([x, y, z]) => {
       const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
@@ -198,7 +234,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       light.position.set(x, .31, -.61);
       traveler.add(light);
     });
-    traveler.position.set(STOPS[0].position[0], -.15, STOPS[0].position[2]);
+    traveler.position.set(STOPS[0].position[0], -.25, STOPS[0].position[2]);
     traveler.rotation.y = carYaw;
     scene.add(traveler);
     const travelerLight = new THREE.PointLight('#ffc76e', 2.3, 3.5);
@@ -292,6 +328,10 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       }
       traveler.rotation.y = carYaw;
       wheels.forEach((wheel) => { wheel.rotation.x += carSpeed * delta * 2.4; });
+      suspension.position.y = .27 + Math.sin(time * (Math.abs(carSpeed) > .2 ? 15 : 2.2)) * (Math.abs(carSpeed) > .2 ? .025 : .009);
+      suspension.rotation.z = THREE.MathUtils.damp(suspension.rotation.z, -steering * Math.min(Math.abs(carSpeed) * .018, .07), 7, delta);
+      spoiler.rotation.x = Math.sin(time * 2.4) * .035 + Math.min(Math.abs(carSpeed) * .012, .07);
+      travelerLight.intensity = 1.8 + (Math.sin(time * 5) + 1) * .55 + (keys.has('shift') ? 2 : 0);
       focusTarget.set(traveler.position.x, 0, traveler.position.z);
       target.lerp(focusTarget, .06);
       updateCamera();
