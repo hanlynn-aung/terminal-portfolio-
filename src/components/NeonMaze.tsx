@@ -35,10 +35,20 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [collectedSkills, setCollectedSkills] = React.useState<string[]>([]);
   const [weather, setWeather] = React.useState<'clear' | 'rain' | 'leaves'>('clear');
   const [toast, setToast] = React.useState('');
+  const [landmarkFocus, setLandmarkFocus] = React.useState(false);
+  const [photoOrbit, setPhotoOrbit] = React.useState(true);
+  const [studioBackdrop, setStudioBackdrop] = React.useState(true);
+  const [photoZoom, setPhotoZoom] = React.useState(100);
+  const [photoAngle, setPhotoAngle] = React.useState(18);
   const nightModeRef = React.useRef(false);
   const photoModeRef = React.useRef(false);
   const weatherRef = React.useRef<'clear' | 'rain' | 'leaves'>('clear');
   const collectedRef = React.useRef(new Set<string>());
+  const landmarkFocusRef = React.useRef(false);
+  const photoOrbitRef = React.useRef(true);
+  const studioBackdropRef = React.useRef(true);
+  const photoZoomRef = React.useRef(100);
+  const photoAngleRef = React.useRef(18);
   const toastTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = React.useCallback((message: string) => {
@@ -53,7 +63,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       const key = event.key.toLowerCase();
       if (key === 'n') setNightMode((value) => !value);
       if (key === 'p') setPhotoMode((value) => !value);
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(key)) {
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift', ' '].includes(key)) {
         event.preventDefault();
         driveKeys.current.add(key);
       }
@@ -73,6 +83,11 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   React.useEffect(() => { nightModeRef.current = nightMode; }, [nightMode]);
   React.useEffect(() => { photoModeRef.current = photoMode; }, [photoMode]);
   React.useEffect(() => { weatherRef.current = weather; }, [weather]);
+  React.useEffect(() => { landmarkFocusRef.current = landmarkFocus; }, [landmarkFocus]);
+  React.useEffect(() => { photoOrbitRef.current = photoOrbit; }, [photoOrbit]);
+  React.useEffect(() => { studioBackdropRef.current = studioBackdrop; }, [studioBackdrop]);
+  React.useEffect(() => { photoZoomRef.current = photoZoom; }, [photoZoom]);
+  React.useEffect(() => { photoAngleRef.current = photoAngle; }, [photoAngle]);
   React.useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
   const pressControl = (key: string) => driveKeys.current.add(key);
@@ -112,7 +127,9 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     let carYaw = -Math.PI / 2;
     let carSpeed = 0;
     const updateCamera = () => {
-      camera.position.set(target.x + Math.sin(angle + carYaw) * 7.5 * zoom, 4.3 * zoom, target.z + Math.cos(angle + carYaw) * 9.5 * zoom);
+      const photoScale = photoModeRef.current ? photoZoomRef.current / 100 : 1;
+      const cameraAngle = photoModeRef.current ? (photoAngleRef.current * Math.PI) / 180 : angle + carYaw;
+      camera.position.set(target.x + Math.sin(cameraAngle) * 7.5 * zoom * photoScale, 4.3 * zoom * photoScale, target.z + Math.cos(cameraAngle) * 9.5 * zoom * photoScale);
       camera.lookAt(target);
     };
     updateCamera();
@@ -265,6 +282,26 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(.62, .35, .72), new THREE.MeshStandardMaterial({ color: '#d8f4ed', roughness: .35, flatShading: true }));
     cabin.position.set(0, .61, .12);
     suspension.add(cabin);
+    // BMW-inspired front fascia: twin kidney grille, paired halo lamps, and roundel.
+    const grilleFrameMaterial = new THREE.MeshStandardMaterial({ color: '#c9d4de', metalness: .78, roughness: .24 });
+    const grilleMaterial = new THREE.MeshStandardMaterial({ color: '#17232e', metalness: .35, roughness: .42 });
+    [-.115, .115].forEach((x) => {
+      const frame = new THREE.Mesh(new THREE.CapsuleGeometry(.072,.18,4,8),grilleFrameMaterial);
+      frame.position.set(x,.36,-.797);
+      suspension.add(frame);
+      const inset = new THREE.Mesh(new THREE.CapsuleGeometry(.047,.15,4,8),grilleMaterial);
+      inset.position.set(x,.36,-.812);
+      suspension.add(inset);
+    });
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(.88,.11,.16),new THREE.MeshStandardMaterial({color:'#d64e43',roughness:.52,flatShading:true}));
+    bumper.position.set(0,.2,-.77);
+    suspension.add(bumper);
+    const badgeBase = new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.025,24),new THREE.MeshStandardMaterial({color:'#dce4e9',metalness:.65,roughness:.25}));
+    badgeBase.rotation.x=Math.PI/2; badgeBase.position.set(0,.55,-.738); suspension.add(badgeBase);
+    const badge = new THREE.Mesh(new THREE.CircleGeometry(.079,24),new THREE.MeshStandardMaterial({color:'#2374ad',metalness:.25,roughness:.35,side:THREE.DoubleSide}));
+    badge.position.set(0,.55,-.755); suspension.add(badge);
+    const badgeCross = new THREE.Mesh(new THREE.BoxGeometry(.012,.15,.01),new THREE.MeshBasicMaterial({color:'#f7f7f0'}));
+    badgeCross.position.set(0,.55,-.762); suspension.add(badgeCross);
     const nose = new THREE.Mesh(new THREE.BoxGeometry(.58, .1, .22), new THREE.MeshStandardMaterial({ color: '#ffc86b', emissive: '#ff9b38', emissiveIntensity: 2.2, metalness: .3, roughness: .22 }));
     nose.position.set(0, .3, -.52);
     suspension.add(nose);
@@ -290,10 +327,13 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       traveler.add(wheel);
     });
     const headlightMaterial = new THREE.MeshBasicMaterial({ color: '#fff3ad' });
-    [-.22, .22].forEach((x) => {
-      const light = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), headlightMaterial);
-      light.position.set(x, .31, -.61);
-      traveler.add(light);
+    [-.31, .31].forEach((x) => {
+      [-.065,.065].forEach((offset) => {
+        const lamp = new THREE.Mesh(new THREE.TorusGeometry(.055,.018,6,16),new THREE.MeshBasicMaterial({color:'#fff5d5'}));
+        lamp.position.set(x+offset,.43,-.79); suspension.add(lamp);
+        const light = new THREE.Mesh(new THREE.SphereGeometry(.025, 10, 8), headlightMaterial);
+        light.position.set(x+offset,.43,-.79); suspension.add(light);
+      });
     });
     traveler.position.set(STOPS[0].position[0], -.25, STOPS[0].position[2]);
     traveler.rotation.y = carYaw;
@@ -301,6 +341,27 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const travelerLight = new THREE.PointLight('#ffc76e', 2.3, 3.5);
     travelerLight.position.set(0, .35, 0);
     traveler.add(travelerLight);
+    const exhausts: any[] = [];
+    [-.25,.25].forEach((x)=>{
+      const outlet=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.12,10),new THREE.MeshStandardMaterial({color:'#303b44',metalness:.7,roughness:.35}));
+      outlet.rotation.x=Math.PI/2; outlet.position.set(x,.2,.8); traveler.add(outlet);
+      const outerFlame=new THREE.Mesh(new THREE.ConeGeometry(.095,.48,8),new THREE.MeshBasicMaterial({color:'#ff642e',transparent:true,opacity:.92}));
+      outerFlame.rotation.x=Math.PI/2; outerFlame.position.set(x,.2,1.02); outerFlame.visible=false; traveler.add(outerFlame);
+      const innerFlame=new THREE.Mesh(new THREE.ConeGeometry(.048,.28,8),new THREE.MeshBasicMaterial({color:'#ffe89a',transparent:true,opacity:.98}));
+      innerFlame.rotation.x=Math.PI/2; innerFlame.position.set(x,.2,.98); innerFlame.visible=false; traveler.add(innerFlame);
+      exhausts.push({outerFlame,innerFlame});
+    });
+    const smokeCount=56;
+    const smokePositions=new Float32Array(smokeCount*3);
+    const smokeVelocities=Array.from({length:smokeCount},()=>new THREE.Vector3());
+    const smokeAges=new Float32Array(smokeCount).fill(2);
+    for(let i=0;i<smokeCount;i++){smokePositions[i*3]=i%2?-.25:.25;smokePositions[i*3+1]=.2;smokePositions[i*3+2]=.88;}
+    const smokeGeometry=new THREE.BufferGeometry();
+    smokeGeometry.setAttribute('position',new THREE.BufferAttribute(smokePositions,3));
+    const smokeMaterial=new THREE.PointsMaterial({color:'#d4d9dc',size:.21,transparent:true,opacity:.58,depthWrite:false,sizeAttenuation:true});
+    const smokeCloud=new THREE.Points(smokeGeometry,smokeMaterial);
+    smokeCloud.frustumCulled=false; traveler.add(smokeCloud);
+    let smokeCursor=0;
 
     const starGeometry = new THREE.BufferGeometry();
     const starPositions = new Float32Array(420 * 3);
@@ -327,7 +388,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       return token;
     });
 
-    const weatherCount = 180;
+    const weatherCount = 420;
     const weatherPositions = new Float32Array(weatherCount * 3);
     const weatherSpeeds = new Float32Array(weatherCount);
     for (let i=0;i<weatherCount;i++) {
@@ -338,9 +399,10 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     }
     const weatherGeometry = new THREE.BufferGeometry();
     weatherGeometry.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));
-    const rainMaterial = new THREE.PointsMaterial({color:'#a8dfff',size:.065,transparent:true,opacity:.75});
-    const leafMaterial = new THREE.PointsMaterial({color:'#e99b4f',size:.12,transparent:true,opacity:.9});
+    const rainMaterial = new THREE.PointsMaterial({color:'#e0f5ff',size:.14,transparent:true,opacity:1,sizeAttenuation:false,depthWrite:false});
+    const leafMaterial = new THREE.PointsMaterial({color:'#ffb45f',size:.2,transparent:true,opacity:1,sizeAttenuation:false,depthWrite:false});
     const weatherParticles = new THREE.Points(weatherGeometry,rainMaterial);
+    weatherParticles.frustumCulled = false;
     weatherParticles.visible = false;
     scene.add(weatherParticles);
 
@@ -370,13 +432,18 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     const pointer = new THREE.Vector2();
     let dragX: number | null = null;
     let orbitDrag = false;
-    let photoAngle = 0;
+    let photoAngle = (18 * Math.PI) / 180;
     const hitObjects = [...hitTargets, ...skillTokens];
     const onPointerDown = (event: PointerEvent) => { dragX = event.clientX; renderer.domElement.setPointerCapture(event.pointerId); };
     const onPointerMove = (event: PointerEvent) => {
       if (dragX === null || event.buttons !== 1) return;
       orbitDrag = true;
-      angle += (event.clientX - dragX) * .006;
+      if (photoModeRef.current) {
+        photoAngleRef.current = (photoAngleRef.current + event.clientX - dragX) % 360;
+        photoAngle = (photoAngleRef.current * Math.PI) / 180;
+      } else {
+        angle += (event.clientX - dragX) * .006;
+      }
       dragX = event.clientX;
       updateCamera();
     };
@@ -428,9 +495,10 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         carYaw += steering * delta * (1.45 + Math.min(Math.abs(carSpeed), 5) * .14) * (carSpeed < 0 ? -1 : 1);
         traveler.position.x += -Math.sin(carYaw) * carSpeed * delta;
         traveler.position.z += -Math.cos(carYaw) * carSpeed * delta;
-      } else if (!orbitDrag) {
+      } else if (photoOrbitRef.current && !orbitDrag) {
         photoAngle += delta * .18;
-        angle = photoAngle;
+        photoAngleRef.current = photoAngle * 180 / Math.PI;
+        if (photoAngleRef.current >= 360) { photoAngleRef.current -= 360; photoAngle -= Math.PI * 2; }
       }
       if (traveler.position.x < -9 || traveler.position.x > 10 || traveler.position.z < -5 || traveler.position.z > 5) {
         traveler.position.x = THREE.MathUtils.clamp(traveler.position.x, -9, 10);
@@ -443,6 +511,36 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       suspension.rotation.z = THREE.MathUtils.damp(suspension.rotation.z, -steering * Math.min(Math.abs(carSpeed) * .018, .07), 7, delta);
       spoiler.rotation.x = Math.sin(time * 2.4) * .035 + Math.min(Math.abs(carSpeed) * .012, .07);
       travelerLight.intensity = 1.8 + (Math.sin(time * 5) + 1) * .55 + (keys.has('shift') ? 2 : 0);
+      const braking=!photo && (reverse || (keys.has(' ') && Math.abs(carSpeed)>.35));
+      exhausts.forEach(({outerFlame,innerFlame},index)=>{
+        const boostFlame=!photo && keys.has('shift') && throttle;
+        outerFlame.visible=boostFlame; innerFlame.visible=boostFlame;
+        if(boostFlame){
+          const flicker=.78+Math.sin(time*36+index*2)*.2;
+          outerFlame.scale.setScalar(flicker);
+          innerFlame.scale.setScalar(.82+Math.sin(time*48+index)*.18);
+        }
+      });
+      for(let i=0;i<smokeCount;i++){
+        smokeAges[i]+=delta;
+        const p=i*3;
+        if(braking && smokeAges[i]>.16 && i%3===Math.floor(time*42)%3){
+          smokeAges[i]=0;
+          smokePositions[p]=(i%2?-.25:.25)+(Math.random()-.5)*.08;
+          smokePositions[p+1]=.2+(Math.random()-.5)*.05;
+          smokePositions[p+2]=.88;
+          smokeVelocities[i].set((Math.random()-.5)*.4,.25+Math.random()*.35,.8+Math.random()*.5);
+        }
+        if(smokeAges[i]<1.05){
+          smokePositions[p]+=smokeVelocities[i].x*delta;
+          smokePositions[p+1]+=smokeVelocities[i].y*delta;
+          smokePositions[p+2]+=smokeVelocities[i].z*delta;
+          smokeVelocities[i].y+=.2*delta;
+        }else{
+          smokePositions[p+1]=-20;
+        }
+      }
+      smokeGeometry.attributes.position.needsUpdate=true;
       focusTarget.set(traveler.position.x, 0, traveler.position.z);
       target.lerp(focusTarget, .06);
       updateCamera();
@@ -475,7 +573,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       });
       projectLandmarks.forEach(({group,phase})=>{ group.rotation.y=Math.sin(time*.35+phase)*.06; });
       const isNight=nightModeRef.current;
-      const targetSky=isNight?skyColors.night:skyColors.day;
+      const targetSky=photo && studioBackdropRef.current ? new THREE.Color('#dce5ec') : isNight?skyColors.night:skyColors.day;
       scene.background.lerp(targetSky,.04);
       scene.fog.color.lerp(targetSky,.04);
       key.intensity=THREE.MathUtils.damp(key.intensity,isNight?.42:3.1,2,delta);
@@ -518,6 +616,8 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       weatherGeometry.dispose();
       rainMaterial.dispose();
       leafMaterial.dispose();
+      smokeGeometry.dispose();
+      smokeMaterial.dispose();
       scene.traverse((object: any) => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) {
@@ -541,9 +641,16 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       <div className="career-feature-controls" aria-label="3D world features">
         <button type="button" aria-pressed={nightMode} onClick={() => setNightMode((value) => !value)}>{nightMode ? '☀ Day' : '☾ Night'} <kbd>N</kbd></button>
         <button type="button" aria-pressed={photoMode} onClick={() => setPhotoMode((value) => !value)}>{photoMode ? 'Exit photo' : 'Photo mode'} <kbd>P</kbd></button>
-        <label>Weather <select value={weather} onChange={(event) => setWeather(event.target.value as 'clear' | 'rain' | 'leaves')}><option value="clear">Clear</option><option value="rain">Rain</option><option value="leaves">Falling leaves</option></select></label>
+        <label>Weather <select value={weather} onChange={(event) => { const next = event.target.value as 'clear' | 'rain' | 'leaves'; setWeather(next); weatherRef.current = next; showToast(next === 'clear' ? 'Weather cleared' : next === 'rain' ? 'Rain started' : 'Leaves are falling'); }}><option value="clear">Clear</option><option value="rain">Rain</option><option value="leaves">Falling leaves</option></select></label>
         <span className="career-skill-count" aria-live="polite">Skills {collectedSkills.length}/{8}</span>
       </div>
+      {photoMode && <div className="photo-studio-controls" aria-label="Photo mode camera controls">
+        <label className="photo-toggle"><input type="checkbox" checked={photoOrbit} onChange={(event) => setPhotoOrbit(event.target.checked)} /> Slow orbit</label>
+        <label className="photo-toggle"><input type="checkbox" checked={studioBackdrop} onChange={(event) => setStudioBackdrop(event.target.checked)} /> Studio backdrop</label>
+        <label className="photo-range">Zoom <input type="range" min="75" max="145" value={photoZoom} onChange={(event) => setPhotoZoom(Number(event.target.value))} /><output>{photoZoom}%</output></label>
+        <label className="photo-range">Angle <input type="range" min="0" max="359" value={photoAngle} onChange={(event) => setPhotoAngle(Number(event.target.value))} /><output>{photoAngle}°</output></label>
+        <button type="button" className="photo-reset" onClick={() => { setPhotoZoom(100); setPhotoAngle(18); setPhotoOrbit(true); }}>Reset camera</button>
+      </div>}
       {toast && <div className="career-toast" role="status">✦ {toast}</div>}
       <div className="drive-controls" aria-label="Driving controls">
         <button type="button" aria-label="Accelerate" onPointerDown={(event) => { event.preventDefault(); pressControl('w'); }} onPointerUp={() => releaseControl('w')} onPointerLeave={() => releaseControl('w')} onPointerCancel={() => releaseControl('w')}>▲</button>
@@ -552,7 +659,7 @@ export const NeonMaze: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         <button type="button" aria-label="Steer right" onPointerDown={(event) => { event.preventDefault(); pressControl('d'); }} onPointerUp={() => releaseControl('d')} onPointerLeave={() => releaseControl('d')} onPointerCancel={() => releaseControl('d')}>▶</button>
         <button type="button" className="drive-boost" aria-label="Boost" onPointerDown={(event) => { event.preventDefault(); pressControl('shift'); }} onPointerUp={() => releaseControl('shift')} onPointerLeave={() => releaseControl('shift')} onPointerCancel={() => releaseControl('shift')}>BOOST</button>
       </div>
-      {photoMode && <div className="career-photo-badge" role="status">PHOTO MODE — movement paused</div>}
+      {photoMode && <div className="career-photo-badge" role="status">PHOTO MODE · drag to frame · driving paused</div>}
       <article className="career-card" key={selected.id}>
         <div className="career-card-top"><span className={selected.type === 'ROLE' ? 'career-type role-type' : 'career-type project-type'}>{selected.type === 'ROLE' ? 'CAREER MILESTONE' : 'FEATURED PROJECT'}</span><span className="career-date">{selected.date}</span></div>
         <h3>{selected.title}</h3><p className="career-company">{selected.company}</p><p className="career-summary">{selected.summary}</p>
